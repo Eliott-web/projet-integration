@@ -820,7 +820,7 @@ function afficherControle() {
             "Activer ou arrêter le ventilateur"],
 
         ["water", "💦", "Arrosage",
-            "Activer ou arrêter la pompe"],
+            "Activer ou arrêter la allumage"],
 
         ["lamps", "💡", "Éclairage",
             "Allumer ou éteindre les lampes"]

@@ -1,6 +1,6 @@
 from gpiozero import Button
 from signal import pause
-#import pompe.pompe.py as pompe
+#import allumage.allumage.py as allumage
 import paho.mqtt.client as mqtt
 import elec.fenetres.moteur as moteur
 import elec.temperature.dht11 as dht11
@@ -71,10 +71,10 @@ except KeyboardInterrupt:
   dht11.cleanup()
 
 #bouton = Button(27, bounce_time=0.05)  # bounce_time : anti-rebond
-#bouton.when_pressed = lambda: pompe.tourner(0)  # lambda sert à ajouter la variable à la fonction
-#bouton.when_released = pompe.arreter
+#bouton.when_pressed = lambda: allumage.tourner(0)  # lambda sert à ajouter la variable à la fonction
+#bouton.when_released = allumage.arreter
 
 #try:
 #    pause()
 #finally:
-#    pompe.arreter()   # sécurité : pompe à l'arrêt en quittant
+#    allumage.arreter()   # sécurité : allumage à l'arrêt en quittant
