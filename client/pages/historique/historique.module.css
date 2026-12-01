@@ -1,0 +1,492 @@
+.historyBadge {
+    padding: 9px 12px;
+    border: 1px solid #d7e5dd;
+    border-radius: 99px;
+    color: #39745e;
+    background: rgba(255, 255, 255, 0.75);
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.historyContent {
+    display: grid;
+    gap: 16px;
+}
+
+.toolbar {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 20px;
+    border: 1px solid #d7e5dd;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.82);
+}
+
+.toolbar .panelEyebrow {
+    margin-bottom: 10px;
+}
+
+.rangeOptions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.rangeButton {
+    min-height: 34px;
+    padding: 0 12px;
+    border: 1px solid #d7e5dd;
+    border-radius: 7px;
+    color: #526d61;
+    background: #fff;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.rangeButton:hover {
+    border-color: #9cbeaa;
+}
+
+.selectedRange {
+    border-color: #167459;
+    color: #fff;
+    background: #167459;
+}
+
+.rangeButton:focus-visible {
+    outline: 2px solid #167459;
+    outline-offset: 3px;
+}
+
+.updateNote {
+    margin: 0 0 3px;
+    color: #779087;
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.chartGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.chartCard,
+.eventsCard {
+    position: relative;
+    min-width: 0;
+    padding: 22px;
+    overflow: hidden;
+    border: 1px solid #d7e5dd;
+    border-radius: 16px;
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.98), rgba(250, 253, 250, 0.91));
+    box-shadow: 0 16px 38px rgba(34, 79, 58, 0.07), 0 2px 6px rgba(34, 79, 58, 0.035);
+}
+
+.chartCard::before {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #438d78, #d47a43);
+    content: "";
+}
+
+.chartHeading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.chartTitle {
+    position: relative;
+    min-height: 46px;
+    padding-left: 46px;
+}
+
+.chartIcon {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    border: 1px solid currentColor;
+    border-radius: 11px;
+    background: color-mix(in srgb, currentColor 9%, white);
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.chartHeading .panelEyebrow {
+    margin-bottom: 4px;
+    font-size: 9px;
+    letter-spacing: 1.05px;
+}
+
+.chartHeading h2,
+.noticeCard h2 {
+    margin: 0;
+    color: #153a32;
+    font-size: 19px;
+    font-weight: 750;
+    letter-spacing: -0.3px;
+}
+
+.latestMetric {
+    display: grid;
+    justify-items: end;
+    gap: 3px;
+    padding: 8px 11px;
+    border: 1px solid #e8efe9;
+    border-radius: 10px;
+    background: rgba(246, 250, 247, 0.8);
+}
+
+.latestLabel {
+    color: #82968b;
+    font-size: 8px;
+    font-weight: 800;
+    letter-spacing: 0.75px;
+}
+
+.latestValue {
+    font-size: 20px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.chartWrap {
+    width: 100%;
+    margin: 13px -4px 0;
+    width: calc(100% + 8px);
+    padding: 8px 0 0;
+    overflow: hidden;
+    border-radius: 10px;
+    background: linear-gradient(180deg, rgba(248, 251, 248, 0.9), rgba(255, 255, 255, 0));
+}
+
+.chart {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    cursor: crosshair;
+}
+
+.gridLine {
+    stroke: #e1ebe4;
+    stroke-width: 1;
+}
+
+.verticalGridLine {
+    stroke: #e9f0eb;
+    stroke-dasharray: 2 6;
+    stroke-width: 1;
+}
+
+.axisLabel {
+    fill: #8a9b91;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.chartLine {
+    fill: none;
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 3px 4px rgba(35, 75, 58, 0.16));
+    vector-effect: non-scaling-stroke;
+}
+
+.chartPoint {
+    fill: #fff;
+    stroke-width: 1.5;
+    opacity: 0.6;
+}
+
+.chartPoint:hover {
+    stroke-width: 3;
+    opacity: 1;
+}
+
+.latestPoint {
+    fill: #fff;
+    stroke-width: 3;
+    filter: drop-shadow(0 1px 3px rgba(24, 55, 40, 0.2));
+}
+
+.latestHalo {
+    fill: none;
+    opacity: 0.18;
+    stroke-width: 5;
+}
+
+.hoverTarget {
+    fill: transparent;
+    pointer-events: all;
+}
+
+.hoverGuide {
+    stroke-dasharray: 4 5;
+    stroke-opacity: 0.45;
+    stroke-width: 1.5;
+}
+
+.hoverPoint {
+    fill: #fff;
+    stroke-width: 3;
+    filter: drop-shadow(0 1px 3px rgba(24, 55, 40, 0.22));
+}
+
+.chartTooltip rect {
+    fill: #153a32;
+    filter: drop-shadow(0 5px 12px rgba(21, 58, 50, 0.2));
+}
+
+.tooltipValue {
+    fill: #fff;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.tooltipTime {
+    fill: #c4ddd0;
+    font-size: 9px;
+    font-weight: 600;
+}
+
+.timeAxis {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 2px 4px 0 42px;
+    color: #83968c;
+    font-size: 10px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.chartFooter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 15px;
+    padding-top: 12px;
+    border-top: 1px solid #edf2ee;
+}
+
+.chartLegend {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: #587366;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.chartLegend span {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 3px #edf4ef;
+}
+
+.chartFootnote {
+    margin: 0;
+    color: #83968c;
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+}
+
+.emptyChart {
+    display: grid;
+    min-height: 240px;
+    align-content: center;
+    justify-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    border: 1px dashed #dce8df;
+    border-radius: 11px;
+    background: repeating-linear-gradient(0deg, #fbfdfb 0, #fbfdfb 43px, #f3f8f4 44px);
+    color: #779087;
+    font-size: 12px;
+    text-align: center;
+}
+
+.emptyChart strong {
+    color: #456658;
+    font-size: 12px;
+}
+
+.emptyChartIcon {
+    place-items: center;
+    display: grid;
+    width: 38px;
+    height: 38px;
+    margin-bottom: 2px;
+    border-radius: 12px;
+    color: #5e8a73;
+    background: #e9f3eb;
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.eventsCard {
+    padding: 22px 24px;
+}
+
+.eventCount {
+    color: #779087;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.eventList {
+    display: grid;
+    gap: 8px;
+    max-height: 255px;
+    overflow: auto;
+    margin: 18px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.eventItem {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 44px;
+    padding: 7px 10px;
+    border: 1px solid #e5eee8;
+    border-radius: 8px;
+    background: #fbfdfb;
+}
+
+.eventIcon,
+.noticeIcon {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.openIcon {
+    color: #287b5b;
+    background: #e5f2e9;
+}
+
+.closeIcon {
+    color: #8a6a37;
+    background: #f7efdf;
+}
+
+.eventLabel {
+    flex: 1;
+    color: #274c3f;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.eventItem time {
+    color: #779087;
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.emptyEvents {
+    margin: 20px 0 8px;
+    color: #779087;
+    font-size: 12px;
+}
+
+.disclaimer {
+    margin: 15px 0 0;
+    color: #779087;
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+.noticeGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.noticeCard {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 17px;
+    border: 1px solid #d7e5dd;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.76);
+}
+
+.noticeIcon {
+    color: #587d6b;
+    background: #e5f2e9;
+}
+
+.noticeCard h2 {
+    font-size: 12px;
+}
+
+.noticeCard p {
+    margin: 6px 0 0;
+    color: #647a70;
+    font-size: 11px;
+    line-height: 1.55;
+}
+
+.errorMessage {
+    margin: 0;
+    padding: 12px 14px;
+    border: 1px solid #e6c6bd;
+    border-radius: 8px;
+    color: #8b4435;
+    background: #fff7f4;
+    font-size: 12px;
+}
+
+@media (max-width: 760px) {
+    .chartGrid,
+    .noticeGrid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 560px) {
+    .toolbar {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .chartCard,
+    .eventsCard {
+        padding: 18px;
+    }
+
+    .eventItem {
+        flex-wrap: wrap;
+    }
+
+    .eventItem time {
+        margin-left: 41px;
+    }
+}

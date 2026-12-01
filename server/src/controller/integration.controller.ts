@@ -17,9 +17,20 @@ import {
     isWindowAutomationSettings,
     saveWindowAutomationSettings,
 } from "../services/windowAutomation.js";
+import { getHistory as readHistory } from "../services/history.js";
 
 export function getWindowAutomation(_request: Request, response: Response): void {
     response.json(getWindowAutomationSettings());
+}
+
+export async function getHistory(_request: Request, response: Response): Promise<void> {
+    try {
+        response.json({ entries: await readHistory() });
+    } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error("Impossible de récupérer l’historique :", message);
+        response.status(500).json({ error: "Impossible de récupérer l’historique." });
+    }
 }
 
 export async function setWindowAutomationEnabled(request: Request, response: Response): Promise<void> {

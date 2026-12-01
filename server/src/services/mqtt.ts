@@ -1,4 +1,5 @@
 import { connect, type MqttClient } from "mqtt";
+import { recordWindowHistory } from "./history.js";
 import { recordWindowNotification } from "./windowNotifications.js";
 import {
   saveHumidity,
@@ -184,6 +185,7 @@ export function sendWindowCommand(
       }
 
       lastWindowCommand = { command, sentAt: new Date().toISOString() };
+      recordWindowHistory(lastWindowCommand);
       if (source === "manual") lastManualWindowCommand = lastWindowCommand;
       recordWindowNotification(
         command,

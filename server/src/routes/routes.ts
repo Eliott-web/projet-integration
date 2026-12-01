@@ -1,6 +1,7 @@
 import { Router } from "express";
 import {
     getHumidity,
+    getHistory,
     getNotifications,
     getTemperature,
     getWindowAutomation,
@@ -24,6 +25,7 @@ router.get("/", (_request, response) => {
 
 router.get("/api/humidite", getHumidity);
 router.get("/api/temperature", getTemperature);
+router.get("/api/historique", getHistory);
 router.get("/api/fenetre", getWindowCommand);
 router.post("/api/fenetre", setWindowCommand);
 router.get("/api/fenetre/automatisation", getWindowAutomation);

@@ -33,6 +33,9 @@ function Header() {
                 <NavLink className={({ isActive }) => `${style.navLink}${isActive ? ` ${style.activeLink}` : ""}`} to="/pompe">
                     Pompe
                 </NavLink>
+                <NavLink className={({ isActive }) => `${style.navLink}${isActive ? ` ${style.activeLink}` : ""}`} to="/historique">
+                    Historique
+                </NavLink>
                 <NavLink className={({ isActive }) => `${style.navLink}${isActive ? ` ${style.activeLink}` : ""}`} to="/control">
                     Contrôle
                 </NavLink>

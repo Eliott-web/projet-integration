@@ -8,6 +8,7 @@ import Notification from '../pages/notification/notification'
 import WindowNotifications from '../pages/notification/window-notifications'
 import Pompe from '../pages/pompe/pompe'
 import Plantes from '../pages/plantes/plantes'
+import Historique from '../pages/historique/historique'
 import './App.css'
 
 function App() {
@@ -23,6 +24,7 @@ function App() {
         <Route path="/notification" element={<Notification />} />
         <Route path="/pompe" element={<Pompe />} />
         <Route path="/plantes" element={<Plantes />} />
+        <Route path="/historique" element={<Historique />} />
       </Routes>
     </BrowserRouter>
   )
