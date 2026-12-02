@@ -19,10 +19,58 @@ import {
     isWindowAutomationSettings,
     saveWindowAutomationSettings,
 } from "../services/windowAutomation.js";
+import {
+    getPumpAutomationSettings,
+    isPumpAutomationSettings,
+    savePumpAutomationSettings,
+} from "../services/pumpAutomation.js";
 import { getHistory as readHistory } from "../services/history.js";
 
 export function getWindowAutomation(_request: Request, response: Response): void {
     response.json(getWindowAutomationSettings());
+}
+
+export function getPumpAutomation(_request: Request, response: Response): void {
+    response.json(getPumpAutomationSettings());
+}
+
+export async function setPumpAutomationEnabled(request: Request, response: Response): Promise<void> {
+    const body: unknown = request.body;
+    const enabled =
+        typeof body === "object" && body !== null && "enabled" in body
+            ? body.enabled
+            : undefined;
+
+    if (typeof enabled !== "boolean") {
+        response.status(400).json({ error: "Le réglage 'enabled' doit être un booléen." });
+        return;
+    }
+
+    try {
+        response.json(await savePumpAutomationSettings({
+            ...getPumpAutomationSettings(),
+            enabled,
+        }));
+    } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error("Impossible de modifier l’activation de l’arrosage automatique :", message);
+        response.status(500).json({ error: "Impossible de modifier l’activation de l’arrosage automatique." });
+    }
+}
+
+export async function updatePumpAutomation(request: Request, response: Response): Promise<void> {
+    if (!isPumpAutomationSettings(request.body)) {
+        response.status(400).json({ error: "Les réglages de l’arrosage automatique sont invalides." });
+        return;
+    }
+
+    try {
+        response.json(await savePumpAutomationSettings(request.body));
+    } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error("Impossible d’enregistrer les réglages de l’arrosage automatique :", message);
+        response.status(500).json({ error: "Impossible d’enregistrer les réglages de l’arrosage automatique." });
+    }
 }
 
 export async function getHistory(_request: Request, response: Response): Promise<void> {
@@ -103,6 +151,7 @@ export function getPumpCommand(_request: Request, response: Response): void {
     response.json({
         lastCommand: getLastPumpCommand(),
         brokerConnected: isMqttConnected(),
+        durationSeconds: getPumpAutomationSettings().durationSeconds,
     });
 }
 
@@ -119,7 +168,9 @@ export async function setPumpCommand(request: Request, response: Response): Prom
     }
 
     try {
-        response.json(await sendPumpCommand(state));
+        const durationSeconds =
+            state === "on" ? getPumpAutomationSettings().durationSeconds : undefined;
+        response.json(await sendPumpCommand(state, durationSeconds));
     } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         console.error("Impossible d'envoyer la commande pompe :", message);

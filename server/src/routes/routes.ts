@@ -7,15 +7,18 @@ import {
     getWindowAutomation,
     getWindowCommand,
     getPumpCommand,
+    getPumpAutomation,
     removeAllWindowNotifications,
     removeWindowNotification,
     setWindowCommand,
     setPumpCommand,
+    setPumpAutomationEnabled,
     getPlantes,
     createPlante,
     deletePlante,
     setWindowAutomationEnabled,
     updateWindowAutomation,
+    updatePumpAutomation,
 } from "../controller/integration.controller.js";
 
 const router = Router();
@@ -32,6 +35,9 @@ router.get("/api/fenetre", getWindowCommand);
 router.post("/api/fenetre", setWindowCommand);
 router.get("/api/pompe", getPumpCommand);
 router.post("/api/pompe", setPumpCommand);
+router.get("/api/pompe/automatisation", getPumpAutomation);
+router.patch("/api/pompe/automatisation", setPumpAutomationEnabled);
+router.put("/api/pompe/automatisation", updatePumpAutomation);
 router.get("/api/fenetre/automatisation", getWindowAutomation);
 router.patch("/api/fenetre/automatisation", setWindowAutomationEnabled);
 router.put("/api/fenetre/automatisation", updateWindowAutomation);

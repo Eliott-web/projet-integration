@@ -14,7 +14,43 @@ type WindowAutomationSettings = {
     closeAt: string;
 };
 
+type PumpAutomationSettings = {
+    enabled: boolean;
+    durationSeconds: number;
+    intervalDays: number;
+    timesOfDay: string[];
+};
+
 const apiBaseUrl = import.meta.env.VITE_API_URL ?? `http://${window.location.hostname}:3000`;
+
+function isPumpAutomationSettings(value: unknown): value is PumpAutomationSettings {
+    if (typeof value !== "object" || value === null) return false;
+    const candidate = value as Record<string, unknown>;
+    return (
+        typeof candidate.enabled === "boolean" &&
+        typeof candidate.durationSeconds === "number" &&
+        Number.isInteger(candidate.durationSeconds) &&
+        candidate.durationSeconds >= 1 &&
+        candidate.durationSeconds <= 86400 &&
+        typeof candidate.intervalDays === "number" &&
+        Number.isInteger(candidate.intervalDays) &&
+        candidate.intervalDays >= 1 &&
+        candidate.intervalDays <= 365 &&
+        Array.isArray(candidate.timesOfDay) &&
+        candidate.timesOfDay.length >= 1 &&
+        candidate.timesOfDay.length <= 8 &&
+        candidate.timesOfDay.every((time) => typeof time === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)) &&
+        new Set(candidate.timesOfDay).size === candidate.timesOfDay.length
+    );
+}
+
+function getFirstAvailableTime(times: string[]): string {
+    for (let hour = 0; hour < 24; hour += 1) {
+        const time = `${String(hour).padStart(2, "0")}:00`;
+        if (!times.includes(time)) return time;
+    }
+    return "00:00";
+}
 
 function isWindowAutomationSettings(value: unknown): value is WindowAutomationSettings {
     if (typeof value !== "object" || value === null) return false;
@@ -40,10 +76,15 @@ async function getErrorMessage(response: Response): Promise<string> {
 
 function Control() {
     const [settings, setSettings] = useState<WindowAutomationSettings | null>(null);
+    const [pumpSettings, setPumpSettings] = useState<PumpAutomationSettings | null>(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
     const [saved, setSaved] = useState(false);
+    const [pumpLoading, setPumpLoading] = useState(true);
+    const [pumpSaving, setPumpSaving] = useState(false);
+    const [pumpError, setPumpError] = useState("");
+    const [pumpSaved, setPumpSaved] = useState(false);
 
     useEffect(() => {
         let cancelled = false;
@@ -67,6 +108,33 @@ function Control() {
         }
 
         void loadSettings();
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    useEffect(() => {
+        let cancelled = false;
+
+        async function loadPumpSettings() {
+            try {
+                const response = await fetch(`${apiBaseUrl}/api/pompe/automatisation`);
+                if (!response.ok) throw new Error(await getErrorMessage(response));
+                const result: unknown = await response.json();
+                if (!isPumpAutomationSettings(result)) {
+                    throw new Error("La configuration d’arrosage reçue par le serveur est invalide.");
+                }
+                if (!cancelled) setPumpSettings(result);
+            } catch (loadError) {
+                if (!cancelled) {
+                    setPumpError(loadError instanceof Error ? loadError.message : String(loadError));
+                }
+            } finally {
+                if (!cancelled) setPumpLoading(false);
+            }
+        }
+
+        void loadPumpSettings();
         return () => {
             cancelled = true;
         };
@@ -135,6 +203,74 @@ function Control() {
         }
     }
 
+    async function savePumpSettings(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!pumpSettings) return;
+        if (!isPumpAutomationSettings(pumpSettings)) {
+            setPumpError("Vérifie la durée en secondes, l’intervalle en jours et les heures sélectionnées.");
+            return;
+        }
+
+        setPumpSaving(true);
+        setPumpError("");
+        setPumpSaved(false);
+        try {
+            const response = await fetch(`${apiBaseUrl}/api/pompe/automatisation`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(pumpSettings),
+            });
+            if (!response.ok) throw new Error(await getErrorMessage(response));
+            const result: unknown = await response.json();
+            if (!isPumpAutomationSettings(result)) {
+                throw new Error("La configuration enregistrée par le serveur est invalide.");
+            }
+            setPumpSettings(result);
+            setPumpSaved(true);
+        } catch (saveError) {
+            setPumpError(saveError instanceof Error ? saveError.message : String(saveError));
+        } finally {
+            setPumpSaving(false);
+        }
+    }
+
+    async function setPumpAutomationEnabled(enabled: boolean) {
+        if (!pumpSettings) return;
+        if (enabled && !isPumpAutomationSettings(pumpSettings)) {
+            setPumpError("Enregistre une durée, un intervalle et au moins une heure valide avant d’activer l’automatisation.");
+            return;
+        }
+
+        const previousEnabled = pumpSettings.enabled;
+        setPumpSettings({ ...pumpSettings, enabled });
+        setPumpSaving(true);
+        setPumpError("");
+        if (enabled) setPumpSaved(false);
+        try {
+            const response = await fetch(`${apiBaseUrl}/api/pompe/automatisation`, {
+                method: enabled ? "PUT" : "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(enabled ? { ...pumpSettings, enabled } : { enabled }),
+            });
+            if (!response.ok) throw new Error(await getErrorMessage(response));
+            const result: unknown = await response.json();
+            if (!isPumpAutomationSettings(result)) {
+                throw new Error("La configuration enregistrée par le serveur est invalide.");
+            }
+            if (enabled) {
+                setPumpSettings(result);
+                setPumpSaved(true);
+            } else {
+                setPumpSettings((current) => current ? { ...current, enabled: false } : current);
+            }
+        } catch (toggleError) {
+            setPumpSettings((current) => current ? { ...current, enabled: previousEnabled } : current);
+            setPumpError(toggleError instanceof Error ? toggleError.message : String(toggleError));
+        } finally {
+            setPumpSaving(false);
+        }
+    }
+
     return (
         <div className={style.page}>
             <div className={style.shell}>
@@ -149,8 +285,10 @@ function Control() {
                         </div>
                         <span className={style.statusBadge}>
                             <span className={style.statusDot} aria-hidden="true" />
-                            {settings
-                                ? settings.enabled ? "AUTOMATISATIONS ACTIVÉES" : "AUTOMATISATIONS DÉSACTIVÉES"
+                            {settings && pumpSettings
+                                ? settings.enabled || pumpSettings.enabled
+                                    ? "AUTOMATISATIONS ACTIVÉES"
+                                    : "AUTOMATISATIONS DÉSACTIVÉES"
                                 : "CHARGEMENT DES RÉGLAGES"}
                         </span>
                     </section>
@@ -163,14 +301,138 @@ function Control() {
                                     <p className={style.panelEyebrow}>ARROSAGE</p>
                                     <h2 className={style.panelTitle}>Pompe</h2>
                                 </div>
-                                <span className={style.equipmentState}>NON CONNECTÉE</span>
+                                <span className={style.equipmentState}>COMMANDE MQTT</span>
                             </div>
                             <p className={style.panelText}>
-                                Les commandes manuelles de la pompe sont disponibles depuis sa page dédiée.
+                                Les démarrages manuels depuis la page Pompe utilisent la durée configurée ici.
                             </p>
-                            <Link className={style.actionLink} to="/pompe">
-                                Piloter la pompe
-                            </Link>
+                            <form className={automationStyle.settingsForm} onSubmit={savePumpSettings}>
+                                <div className={automationStyle.formHeading}>
+                                    <div>
+                                        <p className={style.panelEyebrow}>RÉGLAGES</p>
+                                        <h3 className={style.panelTitle}>Durée et automatisation</h3>
+                                    </div>
+                                    <label className={automationStyle.toggleLabel}>
+                                        <input
+                                            type="checkbox"
+                                            checked={pumpSettings?.enabled ?? false}
+                                            disabled={pumpLoading || pumpSaving || !pumpSettings}
+                                            onChange={(event) => {
+                                                void setPumpAutomationEnabled(event.currentTarget.checked);
+                                            }}
+                                        />
+                                        <span>Automatiser</span>
+                                    </label>
+                                </div>
+
+                                {pumpLoading && <p className={automationStyle.formMessage}>Chargement des réglages…</p>}
+                                {!pumpLoading && pumpSettings && (
+                                    <>
+                                        <fieldset className={automationStyle.fieldset} disabled={pumpSaving}>
+                                            <legend>Cycle d’arrosage</legend>
+                                            <div className={automationStyle.fieldGrid}>
+                                                <label className={automationStyle.field}>
+                                                    <span>Durée de chaque arrosage (secondes)</span>
+                                                    <input
+                                                        type="number"
+                                                        min="1"
+                                                        max="86400"
+                                                        step="1"
+                                                        required
+                                                        value={pumpSettings.durationSeconds}
+                                                        onChange={(event) => {
+                                                            setPumpSettings({ ...pumpSettings, durationSeconds: Number(event.currentTarget.value) });
+                                                            setPumpSaved(false);
+                                                        }}
+                                                    />
+                                                </label>
+                                                <label className={automationStyle.field}>
+                                                    <span>Intervalle entre cycles (jours)</span>
+                                                    <input
+                                                        type="number"
+                                                        min="1"
+                                                        max="365"
+                                                        step="1"
+                                                        required
+                                                        value={pumpSettings.intervalDays}
+                                                        onChange={(event) => {
+                                                            setPumpSettings({ ...pumpSettings, intervalDays: Number(event.currentTarget.value) });
+                                                            setPumpSaved(false);
+                                                        }}
+                                                    />
+                                                </label>
+                                            </div>
+                                            <div className={automationStyle.timeList}>
+                                                {pumpSettings.timesOfDay.map((time, index) => (
+                                                    <label className={automationStyle.field} key={`${index}-${time}`}>
+                                                        <span>Heure de démarrage {index + 1}</span>
+                                                        <span className={automationStyle.timeInputRow}>
+                                                            <input
+                                                                type="time"
+                                                                required
+                                                                value={time}
+                                                                onChange={(event) => {
+                                                                    const timesOfDay = [...pumpSettings.timesOfDay];
+                                                                    timesOfDay[index] = event.currentTarget.value;
+                                                                    setPumpSettings({ ...pumpSettings, timesOfDay });
+                                                                    setPumpSaved(false);
+                                                                }}
+                                                            />
+                                                            {pumpSettings.timesOfDay.length > 1 && (
+                                                                <button
+                                                                    className={automationStyle.removeTimeButton}
+                                                                    type="button"
+                                                                    aria-label={`Supprimer l’heure ${index + 1}`}
+                                                                    onClick={() => {
+                                                                        setPumpSettings({
+                                                                            ...pumpSettings,
+                                                                            timesOfDay: pumpSettings.timesOfDay.filter((_, timeIndex) => timeIndex !== index),
+                                                                        });
+                                                                        setPumpSaved(false);
+                                                                    }}
+                                                                >
+                                                                    ×
+                                                                </button>
+                                                            )}
+                                                        </span>
+                                                    </label>
+                                                ))}
+                                            </div>
+                                            <button
+                                                className={automationStyle.addTimeButton}
+                                                type="button"
+                                                disabled={pumpSettings.timesOfDay.length >= 8}
+                                                onClick={() => {
+                                                    setPumpSettings({
+                                                        ...pumpSettings,
+                                                        timesOfDay: [...pumpSettings.timesOfDay, getFirstAvailableTime(pumpSettings.timesOfDay)],
+                                                    });
+                                                    setPumpSaved(false);
+                                                }}
+                                            >
+                                                Ajouter une heure
+                                            </button>
+                                            <p className={automationStyle.hint}>
+                                                La durée s’applique aux démarrages manuels et automatiques. Les heures sélectionnées sont répétées tous les N jours, selon l’intervalle choisi.
+                                            </p>
+                                        </fieldset>
+
+                                        <div className={automationStyle.formFooter}>
+                                            <button className={automationStyle.saveButton} type="submit" disabled={pumpSaving}>
+                                                {pumpSaving ? "Enregistrement…" : "Enregistrer les réglages"}
+                                            </button>
+                                            {pumpSaved && <span className={automationStyle.success} role="status">Réglages enregistrés.</span>}
+                                        </div>
+                                        {pumpSettings.enabled && (
+                                            <p className={automationStyle.hint}>
+                                                Chaque heure choisie déclenche un cycle tous les {pumpSettings.intervalDays} jour(s).
+                                            </p>
+                                        )}
+                                    </>
+                                )}
+                                {pumpError && <p className={automationStyle.error} role="alert">{pumpError}</p>}
+                            </form>
+                            <Link className={style.actionLink} to="/pompe">Ouvrir les commandes</Link>
                         </article>
 
                         <article className={style.manualControlCard}>

@@ -21,6 +21,7 @@ export type WindowCommand = {
 export type PumpCommand = {
   state: "on" | "off";
   sentAt: string;
+  durationSeconds?: number;
 };
 
 type PendingReading = {
@@ -213,15 +214,30 @@ export function getLastManualWindowCommand(): WindowCommand | null {
   return lastManualWindowCommand;
 }
 
-export function sendPumpCommand(state: PumpCommand["state"]): Promise<PumpCommand> {
+export function sendPumpCommand(
+  state: PumpCommand["state"],
+  durationSeconds?: number,
+): Promise<PumpCommand> {
   if (!client || !mqttReady) {
     return Promise.reject(new Error("Le backend n'est pas connecté au broker MQTT."));
   }
+  if (
+    durationSeconds !== undefined &&
+    (state !== "on" || !Number.isInteger(durationSeconds) || durationSeconds < 1 || durationSeconds > 86_400)
+  ) {
+    return Promise.reject(new Error("La durée d’arrosage doit être un nombre entier de secondes entre 1 et 86400."));
+  }
+
+  const command = {
+    pin: pumpPin,
+    state,
+    ...(durationSeconds === undefined ? {} : { durationSeconds }),
+  };
 
   return new Promise((resolve, reject) => {
     client!.publish(
       gpioCommandTopic,
-      JSON.stringify({ pin: pumpPin, state }),
+      JSON.stringify(command),
       { qos: 1 },
       (error) => {
         if (error) {
@@ -229,7 +245,11 @@ export function sendPumpCommand(state: PumpCommand["state"]): Promise<PumpComman
           return;
         }
 
-        lastPumpCommand = { state, sentAt: new Date().toISOString() };
+        lastPumpCommand = {
+          state,
+          sentAt: new Date().toISOString(),
+          ...(durationSeconds === undefined ? {} : { durationSeconds }),
+        };
         resolve(lastPumpCommand);
       },
     );

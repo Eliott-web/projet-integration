@@ -7,6 +7,8 @@ node_modules/
 
 
 /server/data/window-automation.json
+/server/data/pump-automation.json
+/server/data/pump-automation-state.json
 /server/tsconfig.json
 !/server/tsconfig.json
 # Environment variables

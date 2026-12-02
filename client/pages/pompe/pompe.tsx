@@ -12,6 +12,7 @@ type PumpCommand = {
 type PumpStatus = {
     lastCommand: PumpCommand | null;
     brokerConnected: boolean;
+    durationSeconds: number;
 };
 
 const apiBaseUrl = import.meta.env.VITE_API_URL ?? `http://${window.location.hostname}:3000`;
@@ -31,6 +32,10 @@ function isPumpStatus(value: unknown): value is PumpStatus {
     const candidate = value as Record<string, unknown>;
     return (
         typeof candidate.brokerConnected === "boolean" &&
+        typeof candidate.durationSeconds === "number" &&
+        Number.isInteger(candidate.durationSeconds) &&
+        candidate.durationSeconds >= 1 &&
+        candidate.durationSeconds <= 86400 &&
         (candidate.lastCommand === null || isPumpCommand(candidate.lastCommand))
     );
 }
@@ -46,6 +51,7 @@ async function getErrorMessage(response: Response): Promise<string> {
 function Pompe() {
     const [lastCommand, setLastCommand] = useState<PumpCommand | null>(null);
     const [brokerConnected, setBrokerConnected] = useState(false);
+    const [durationSeconds, setDurationSeconds] = useState<number | null>(null);
     const [loading, setLoading] = useState(true);
     const [sending, setSending] = useState(false);
     const [error, setError] = useState("");
@@ -69,6 +75,7 @@ function Pompe() {
                 if (!cancelled) {
                     setBrokerConnected(result.brokerConnected);
                     setLastCommand(result.lastCommand);
+                    setDurationSeconds(result.durationSeconds);
                     setError("");
                 }
             } catch (loadError) {
@@ -140,6 +147,9 @@ function Pompe() {
                                 <span className={style.metricLabel}>DERNIÈRE COMMANDE ENVOYÉE</span>
                                 <p className={`${style.metric} ${pageStyle.stateLabel}`}>
                                     {lastCommand ? lastCommand.state === "on" ? "En marche" : "À l’arrêt" : "Aucune commande"}
+                                </p>
+                                <p className={style.metricCaption}>
+                                    Un démarrage lance un cycle de {durationSeconds ?? "…"} seconde(s), puis s’arrête automatiquement.
                                 </p>
                             </div>
                         </article>
