@@ -326,7 +326,7 @@ function Dashboard() {
                             <div className={style.cardHeader}>
                                 <span className={style.iconWindow} aria-hidden="true">↗</span>
                                 <span className={`${style.statusPill} ${brokerConnected ? style.pillOnline : style.pillOffline}`}>
-                                    BROKER MQTT : {brokerConnected ? "CONNECTÉ" : "NON CONNECTÉ"}
+                                    {brokerConnected ? "CONNECTÉ" : "NON CONNECTÉ"}
                                 </span>
                             </div>
                             <p className={style.cardLabel}>FENÊTRE</p>
@@ -346,12 +346,12 @@ function Dashboard() {
                             <div className={style.cardHeader}>
                                 <span className={style.iconPump} aria-hidden="true">↻</span>
                                 <span className={`${style.statusPill} ${pumpBrokerConnected ? style.pillOnline : style.pillOffline}`}>
-                                    BROKER MQTT : {pumpBrokerConnected ? "CONNECTÉ" : "NON CONNECTÉ"}
+                                    {pumpBrokerConnected ? "CONNECTÉ" : "NON CONNECTÉ"}
                                 </span>
                             </div>
-                            <p className={style.cardLabel}>POMPE D’ARROSAGE</p>
+                            <p className={style.cardLabel}>ARROSAGE</p>
                             <p className={style.windowState}>
-                                {pumpCommand === "on" ? "Dernière commande : démarrer" : pumpCommand === "off" ? "Dernière commande : arrêter" : "Aucune commande envoyée"}
+                                {pumpCommand === "on" ? "En cours" : pumpCommand === "off" ? "Arrêtée" : "Arrêtée"}
                             </p>
                             <p className={style.cardFootnote}>L’état physique n’est pas mesuré</p>
                             <Link className={style.cardLink} to="/pompe">

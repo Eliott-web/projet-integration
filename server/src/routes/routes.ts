@@ -6,9 +6,11 @@ import {
     getTemperature,
     getWindowAutomation,
     getWindowCommand,
+    getPumpCommand,
     removeAllWindowNotifications,
     removeWindowNotification,
     setWindowCommand,
+    setPumpCommand,
     getPlantes,
     createPlante,
     deletePlante,
@@ -28,6 +30,8 @@ router.get("/api/temperature", getTemperature);
 router.get("/api/historique", getHistory);
 router.get("/api/fenetre", getWindowCommand);
 router.post("/api/fenetre", setWindowCommand);
+router.get("/api/pompe", getPumpCommand);
+router.post("/api/pompe", setPumpCommand);
 router.get("/api/fenetre/automatisation", getWindowAutomation);
 router.patch("/api/fenetre/automatisation", setWindowAutomationEnabled);
 router.put("/api/fenetre/automatisation", updateWindowAutomation);

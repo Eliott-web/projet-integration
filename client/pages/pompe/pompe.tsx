@@ -121,28 +121,25 @@ function Pompe() {
                     <section className={style.heading}>
                         <div>
                             <p className={style.eyebrow}>ZONE DE CULTURE / ARROSAGE</p>
-                            <h1>Pompe</h1>
+                            <h1>Arrosage</h1>
                             <p className={style.subtitle}>
                                 Consulte l’état de la pompe et ses commandes.
                             </p>
                         </div>
                         <span className={style.statusBadge}>
                             <span className={`${style.statusDot} ${brokerConnected ? pageStyle.connectedDot : ""}`} aria-hidden="true" />
-                            {loading ? "VÉRIFICATION MQTT" : brokerConnected ? "BROKER MQTT CONNECTÉ" : "BROKER MQTT INDISPONIBLE"}
+                            {loading ? "VÉRIFICATION MQTT" : brokerConnected ? "POMPE CONNECTÉ" : "POMPE INDISPONIBLE"}
                         </span>
                     </section>
 
                     <section className={style.grid} aria-label="État et commandes de la pompe">
                         <article className={style.panel}>
                             <p className={style.panelEyebrow}>ÉTAT DE L’ÉQUIPEMENT</p>
-                            <h2 className={style.panelTitle}>Pompe d’arrosage</h2>
+                            <h2 className={style.panelTitle}>Arrosage</h2>
                             <div className={style.metricArea} aria-live="polite">
                                 <span className={style.metricLabel}>DERNIÈRE COMMANDE ENVOYÉE</span>
                                 <p className={`${style.metric} ${pageStyle.stateLabel}`}>
                                     {lastCommand ? lastCommand.state === "on" ? "En marche" : "À l’arrêt" : "Aucune commande"}
-                                </p>
-                                <p className={style.metricCaption}>
-                                    L’état réel de la pompe n’est pas mesuré par le système.
                                 </p>
                             </div>
                         </article>
@@ -150,9 +147,6 @@ function Pompe() {
                         <aside className={style.infoPanel}>
                             <p className={style.panelEyebrow}>COMMANDE MANUELLE</p>
                             <h2 className={style.panelTitle}>Piloter la pompe</h2>
-                            <p className={style.panelText}>
-                                Envoie une commande MQTT à la pompe d’arrosage.
-                            </p>
                             <div className={style.controls}>
                                 <button
                                     className={`${style.controlButton} ${pageStyle.controlButton}`}
@@ -199,7 +193,7 @@ function Pompe() {
                 </main>
 
                 <footer className={style.footer}>
-                    <span>SERRE / POMPE</span>
+                    <span>SERRE / ARROSAGE</span>
                     <span>Arrosage manuel</span>
                 </footer>
             </div>

@@ -1,8 +1,10 @@
 import type { Request, Response } from "express";
 import {
     getLastWindowCommand,
+    getLastPumpCommand,
     isMqttConnected,
     requestSensorReading,
+    sendPumpCommand,
     sendWindowCommand,
     type SensorKind,
 } from "../services/mqtt.js";
@@ -95,6 +97,34 @@ export function getWindowCommand(_request: Request, response: Response): void {
         lastCommand: getLastWindowCommand(),
         brokerConnected: isMqttConnected(),
     });
+}
+
+export function getPumpCommand(_request: Request, response: Response): void {
+    response.json({
+        lastCommand: getLastPumpCommand(),
+        brokerConnected: isMqttConnected(),
+    });
+}
+
+export async function setPumpCommand(request: Request, response: Response): Promise<void> {
+    const body: unknown = request.body;
+    const state =
+        typeof body === "object" && body !== null && "state" in body
+            ? body.state
+            : undefined;
+
+    if (state !== "on" && state !== "off") {
+        response.status(400).json({ error: "L’état de la pompe doit être 'on' ou 'off'." });
+        return;
+    }
+
+    try {
+        response.json(await sendPumpCommand(state));
+    } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error("Impossible d'envoyer la commande pompe :", message);
+        response.status(503).json({ error: message });
+    }
 }
 
 export function getNotifications(request: Request, response: Response): void {
