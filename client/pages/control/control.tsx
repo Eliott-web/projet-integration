@@ -21,7 +21,55 @@ type PumpAutomationSettings = {
     timesOfDay: string[];
 };
 
+type LightAutomationSettings = {
+    enabled: boolean;
+    onAt: string;
+    offAt: string;
+};
+
+type LightCommand = {
+    state: "on" | "off";
+    sentAt: string;
+};
+
+type LightStatus = {
+    brokerConnected: boolean;
+    lastCommand: LightCommand | null;
+};
+
 const apiBaseUrl = import.meta.env.VITE_API_URL ?? `http://${window.location.hostname}:3000`;
+
+function isLightStatus(value: unknown): value is LightStatus {
+    if (typeof value !== "object" || value === null) return false;
+    const candidate = value as Record<string, unknown>;
+    return (
+        typeof candidate.brokerConnected === "boolean" &&
+        (candidate.lastCommand === null || isLightCommand(candidate.lastCommand))
+    );
+}
+
+function isLightAutomationSettings(value: unknown): value is LightAutomationSettings {
+    if (typeof value !== "object" || value === null) return false;
+    const candidate = value as Record<string, unknown>;
+    const isTime = (time: unknown) =>
+        typeof time === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time);
+    return (
+        typeof candidate.enabled === "boolean" &&
+        isTime(candidate.onAt) &&
+        isTime(candidate.offAt) &&
+        candidate.onAt !== candidate.offAt
+    );
+}
+
+function isLightCommand(value: unknown): value is LightCommand {
+    if (typeof value !== "object" || value === null) return false;
+    const candidate = value as Record<string, unknown>;
+    return (
+        (candidate.state === "on" || candidate.state === "off") &&
+        typeof candidate.sentAt === "string" &&
+        !Number.isNaN(new Date(candidate.sentAt).getTime())
+    );
+}
 
 function isPumpAutomationSettings(value: unknown): value is PumpAutomationSettings {
     if (typeof value !== "object" || value === null) return false;
@@ -85,6 +133,17 @@ function Control() {
     const [pumpSaving, setPumpSaving] = useState(false);
     const [pumpError, setPumpError] = useState("");
     const [pumpSaved, setPumpSaved] = useState(false);
+    const [lightSettings, setLightSettings] = useState<LightAutomationSettings | null>(null);
+    const [lightCommand, setLightCommand] = useState<LightCommand | null>(null);
+    const [lightBrokerConnected, setLightBrokerConnected] = useState(false);
+    const [lightLoading, setLightLoading] = useState(true);
+    const [lightCommandLoading, setLightCommandLoading] = useState(true);
+    const [lightSaving, setLightSaving] = useState(false);
+    const [lightSending, setLightSending] = useState(false);
+    const [lightError, setLightError] = useState("");
+    const [lightCommandError, setLightCommandError] = useState("");
+    const [lightSaved, setLightSaved] = useState(false);
+    const [lightFeedback, setLightFeedback] = useState("");
 
     useEffect(() => {
         let cancelled = false;
@@ -110,6 +169,61 @@ function Control() {
         void loadSettings();
         return () => {
             cancelled = true;
+        };
+    }, []);
+
+    useEffect(() => {
+        let cancelled = false;
+
+        async function loadLightSettings() {
+            try {
+                const response = await fetch(`${apiBaseUrl}/api/lumiere/automatisation`);
+                if (!response.ok) throw new Error(await getErrorMessage(response));
+                const result: unknown = await response.json();
+                if (!isLightAutomationSettings(result)) {
+                    throw new Error("La configuration horaire de l’éclairage reçue est invalide.");
+                }
+                if (!cancelled) setLightSettings(result);
+            } catch (loadError) {
+                if (!cancelled) {
+                    setLightError(loadError instanceof Error ? loadError.message : String(loadError));
+                }
+            } finally {
+                if (!cancelled) setLightLoading(false);
+            }
+        }
+
+        async function loadLightStatus() {
+            try {
+                const response = await fetch(`${apiBaseUrl}/api/lumiere`, {
+                    headers: { Accept: "application/json" },
+                });
+                if (!response.ok) throw new Error(await getErrorMessage(response));
+                const result: unknown = await response.json();
+                if (!isLightStatus(result)) {
+                    throw new Error("Le statut MQTT de l’éclairage reçu est invalide.");
+                }
+                if (!cancelled) {
+                    setLightBrokerConnected(result.brokerConnected);
+                    setLightCommand(result.lastCommand);
+                    setLightCommandError("");
+                }
+            } catch (loadError) {
+                if (!cancelled) {
+                    setLightBrokerConnected(false);
+                    setLightCommandError(loadError instanceof Error ? loadError.message : String(loadError));
+                }
+            } finally {
+                if (!cancelled) setLightCommandLoading(false);
+            }
+        }
+
+        void loadLightSettings();
+        void loadLightStatus();
+        const statusInterval = window.setInterval(() => void loadLightStatus(), 5000);
+        return () => {
+            cancelled = true;
+            window.clearInterval(statusInterval);
         };
     }, []);
 
@@ -271,6 +385,98 @@ function Control() {
         }
     }
 
+    async function saveLightSettings(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!lightSettings) return;
+        if (!isLightAutomationSettings(lightSettings)) {
+            setLightError("Choisis deux heures valides et différentes.");
+            return;
+        }
+
+        setLightSaving(true);
+        setLightError("");
+        setLightSaved(false);
+        try {
+            const response = await fetch(`${apiBaseUrl}/api/lumiere/automatisation`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(lightSettings),
+            });
+            if (!response.ok) throw new Error(await getErrorMessage(response));
+            const result: unknown = await response.json();
+            if (!isLightAutomationSettings(result)) {
+                throw new Error("Les horaires enregistrés par le serveur sont invalides.");
+            }
+            setLightSettings(result);
+            setLightSaved(true);
+        } catch (saveError) {
+            setLightError(saveError instanceof Error ? saveError.message : String(saveError));
+        } finally {
+            setLightSaving(false);
+        }
+    }
+
+    async function setLightAutomationEnabled(enabled: boolean) {
+        if (!lightSettings) return;
+        if (enabled && !isLightAutomationSettings(lightSettings)) {
+            setLightError("Choisis deux heures valides et différentes avant d’activer l’horaire.");
+            return;
+        }
+
+        const previousEnabled = lightSettings.enabled;
+        setLightSettings({ ...lightSettings, enabled });
+        setLightSaving(true);
+        setLightError("");
+        setLightSaved(false);
+        try {
+            const response = await fetch(`${apiBaseUrl}/api/lumiere/automatisation`, {
+                method: enabled ? "PUT" : "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(enabled ? { ...lightSettings, enabled } : { enabled }),
+            });
+            if (!response.ok) throw new Error(await getErrorMessage(response));
+            const result: unknown = await response.json();
+            if (!isLightAutomationSettings(result)) {
+                throw new Error("Les horaires enregistrés par le serveur sont invalides.");
+            }
+            if (enabled) {
+                setLightSettings(result);
+                setLightSaved(true);
+            } else {
+                setLightSettings((current) => current ? { ...current, enabled: false } : current);
+            }
+        } catch (toggleError) {
+            setLightSettings((current) => current ? { ...current, enabled: previousEnabled } : current);
+            setLightError(toggleError instanceof Error ? toggleError.message : String(toggleError));
+        } finally {
+            setLightSaving(false);
+        }
+    }
+
+    async function setLightState(state: LightCommand["state"]) {
+        setLightSending(true);
+        setLightCommandError("");
+        setLightFeedback("");
+        try {
+            const response = await fetch(`${apiBaseUrl}/api/lumiere`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ state }),
+            });
+            if (!response.ok) throw new Error(await getErrorMessage(response));
+            const result: unknown = await response.json();
+            if (!isLightCommand(result)) {
+                throw new Error("La commande reçue par le serveur est invalide.");
+            }
+            setLightCommand(result);
+            setLightFeedback(`Commande « ${state === "on" ? "allumer" : "éteindre"} » envoyée.`);
+        } catch (commandError) {
+            setLightCommandError(commandError instanceof Error ? commandError.message : String(commandError));
+        } finally {
+            setLightSending(false);
+        }
+    }
+
     return (
         <div className={style.page}>
             <div className={style.shell}>
@@ -285,8 +491,8 @@ function Control() {
                         </div>
                         <span className={style.statusBadge}>
                             <span className={style.statusDot} aria-hidden="true" />
-                            {settings && pumpSettings
-                                ? settings.enabled || pumpSettings.enabled
+                            {settings && pumpSettings && lightSettings
+                                ? settings.enabled || pumpSettings.enabled || lightSettings.enabled
                                     ? "AUTOMATISATIONS ACTIVÉES"
                                     : "AUTOMATISATIONS DÉSACTIVÉES"
                                 : "CHARGEMENT DES RÉGLAGES"}
@@ -571,6 +777,109 @@ function Control() {
                                     </>
                                 )}
                                 {error && <p className={automationStyle.error} role="alert">{error}</p>}
+                            </form>
+                        </article>
+
+                        <article className={style.manualControlCard}>
+                            <div className={style.manualControlHeader}>
+                                <span className={style.equipmentIcon} aria-hidden="true">☀</span>
+                                <div>
+                                    <p className={style.panelEyebrow}>ÉCLAIRAGE</p>
+                                    <h2 className={style.panelTitle}>Lumière</h2>
+                                </div>
+                                <span className={style.equipmentState}>
+                                    {lightCommandLoading ? "CHARGEMENT" : lightBrokerConnected ? "BROKER CONNECTÉ" : "BROKER INDISPONIBLE"}
+                                </span>
+                            </div>
+                            <p className={style.panelText}>
+                                Dernière commande : {lightCommand ? lightCommand.state === "on" ? "allumée" : "éteinte" : "aucune"}.
+                                L’état physique n’est pas mesuré.
+                            </p>
+                            <div className={`${style.controls} ${automationStyle.lightControls}`}>
+                                <button
+                                    className={automationStyle.lightButton}
+                                    type="button"
+                                    disabled={lightCommandLoading || lightSending || !lightBrokerConnected}
+                                    onClick={() => void setLightState("on")}
+                                >
+                                    {lightSending ? "Envoi…" : "Allumer"}
+                                </button>
+                                <button
+                                    className={`${automationStyle.lightButton} ${automationStyle.lightButtonSecondary}`}
+                                    type="button"
+                                    disabled={lightCommandLoading || lightSending || !lightBrokerConnected}
+                                    onClick={() => void setLightState("off")}
+                                >
+                                    Éteindre
+                                </button>
+                            </div>
+                            {lightCommandError && <p className={automationStyle.error} role="alert">{lightCommandError}</p>}
+                            {lightFeedback && <p className={automationStyle.success} role="status">{lightFeedback}</p>}
+
+                            <form className={automationStyle.settingsForm} onSubmit={saveLightSettings}>
+                                <div className={automationStyle.formHeading}>
+                                    <div>
+                                        <p className={style.panelEyebrow}>AUTOMATISATION</p>
+                                        <h3 className={style.panelTitle}>Créneau horaire</h3>
+                                    </div>
+                                    <label className={automationStyle.toggleLabel}>
+                                        <input
+                                            type="checkbox"
+                                            checked={lightSettings?.enabled ?? false}
+                                            disabled={lightLoading || lightSaving || !lightSettings}
+                                            onChange={(event) => {
+                                                void setLightAutomationEnabled(event.currentTarget.checked);
+                                            }}
+                                        />
+                                        <span>Activer</span>
+                                    </label>
+                                </div>
+
+                                {lightLoading && <p className={automationStyle.formMessage}>Chargement des horaires…</p>}
+                                {!lightLoading && lightSettings && (
+                                    <>
+                                        <fieldset className={automationStyle.fieldset} disabled={lightSaving}>
+                                            <legend>Horaire quotidien</legend>
+                                            <div className={automationStyle.fieldGrid}>
+                                                <label className={automationStyle.field}>
+                                                    <span>Allumer à</span>
+                                                    <input
+                                                        type="time"
+                                                        required
+                                                        value={lightSettings.onAt}
+                                                        onChange={(event) => {
+                                                            setLightSettings({ ...lightSettings, onAt: event.currentTarget.value });
+                                                            setLightSaved(false);
+                                                        }}
+                                                    />
+                                                </label>
+                                                <label className={automationStyle.field}>
+                                                    <span>Éteindre à</span>
+                                                    <input
+                                                        type="time"
+                                                        required
+                                                        value={lightSettings.offAt}
+                                                        onChange={(event) => {
+                                                            setLightSettings({ ...lightSettings, offAt: event.currentTarget.value });
+                                                            setLightSaved(false);
+                                                        }}
+                                                    />
+                                                </label>
+                                            </div>
+                                            <p className={automationStyle.hint}>
+                                                Le créneau se répète chaque jour selon l’heure locale du serveur et peut traverser minuit. L’horaire automatique reprend la main au prochain contrôle (au plus tard 15 secondes).
+                                            </p>
+                                        </fieldset>
+
+                                        <div className={automationStyle.formFooter}>
+                                            <button className={automationStyle.saveButton} type="submit" disabled={lightSaving}>
+                                                {lightSaving ? "Enregistrement…" : "Enregistrer l’horaire"}
+                                            </button>
+                                            {lightSaved && <span className={automationStyle.success} role="status">Horaire enregistré.</span>}
+                                        </div>
+                                    </>
+                                )}
+                                {lightError && <p className={automationStyle.error} role="alert">{lightError}</p>}
                             </form>
                         </article>
                     </section>

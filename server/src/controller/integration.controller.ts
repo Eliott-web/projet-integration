@@ -2,8 +2,10 @@ import type { Request, Response } from "express";
 import {
     getLastWindowCommand,
     getLastPumpCommand,
+    getLastLightCommand,
     isMqttConnected,
     requestSensorReading,
+    sendLightCommand,
     sendPumpCommand,
     sendWindowCommand,
     type SensorKind,
@@ -24,6 +26,11 @@ import {
     isPumpAutomationSettings,
     savePumpAutomationSettings,
 } from "../services/pumpAutomation.js";
+import {
+    getLightAutomationSettings,
+    isLightAutomationSettings,
+    saveLightAutomationSettings,
+} from "../services/lightAutomation.js";
 import { getHistory as readHistory } from "../services/history.js";
 
 export function getWindowAutomation(_request: Request, response: Response): void {
@@ -32,6 +39,49 @@ export function getWindowAutomation(_request: Request, response: Response): void
 
 export function getPumpAutomation(_request: Request, response: Response): void {
     response.json(getPumpAutomationSettings());
+}
+
+export function getLightAutomation(_request: Request, response: Response): void {
+    response.json(getLightAutomationSettings());
+}
+
+export async function setLightAutomationEnabled(request: Request, response: Response): Promise<void> {
+    const body: unknown = request.body;
+    const enabled =
+        typeof body === "object" && body !== null && "enabled" in body
+            ? body.enabled
+            : undefined;
+
+    if (typeof enabled !== "boolean") {
+        response.status(400).json({ error: "Le réglage 'enabled' doit être un booléen." });
+        return;
+    }
+
+    try {
+        response.json(await saveLightAutomationSettings({
+            ...getLightAutomationSettings(),
+            enabled,
+        }));
+    } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error("Impossible de modifier l’activation de l’automatisation éclairage :", message);
+        response.status(500).json({ error: "Impossible de modifier l’activation de l’éclairage." });
+    }
+}
+
+export async function updateLightAutomation(request: Request, response: Response): Promise<void> {
+    if (!isLightAutomationSettings(request.body)) {
+        response.status(400).json({ error: "Les réglages horaires de l’éclairage sont invalides." });
+        return;
+    }
+
+    try {
+        response.json(await saveLightAutomationSettings(request.body));
+    } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error("Impossible d’enregistrer les horaires de l’éclairage :", message);
+        response.status(500).json({ error: "Impossible d’enregistrer les horaires de l’éclairage." });
+    }
 }
 
 export async function setPumpAutomationEnabled(request: Request, response: Response): Promise<void> {
@@ -153,6 +203,34 @@ export function getPumpCommand(_request: Request, response: Response): void {
         brokerConnected: isMqttConnected(),
         durationSeconds: getPumpAutomationSettings().durationSeconds,
     });
+}
+
+export function getLightCommand(_request: Request, response: Response): void {
+    response.json({
+        lastCommand: getLastLightCommand(),
+        brokerConnected: isMqttConnected(),
+    });
+}
+
+export async function setLightCommand(request: Request, response: Response): Promise<void> {
+    const body: unknown = request.body;
+    const state =
+        typeof body === "object" && body !== null && "state" in body
+            ? body.state
+            : undefined;
+
+    if (state !== "on" && state !== "off") {
+        response.status(400).json({ error: "L’état de la lumière doit être 'on' ou 'off'." });
+        return;
+    }
+
+    try {
+        response.json(await sendLightCommand(state));
+    } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error("Impossible d'envoyer la commande éclairage :", message);
+        response.status(503).json({ error: message });
+    }
 }
 
 export async function setPumpCommand(request: Request, response: Response): Promise<void> {

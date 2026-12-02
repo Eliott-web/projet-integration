@@ -101,6 +101,34 @@
     cursor: not-allowed;
 }
 
+.lightControls {
+    margin-top: 16px;
+}
+
+.lightButton {
+    min-height: 40px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 7px;
+    color: #fff;
+    background: #25815f;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 750;
+    cursor: pointer;
+}
+
+.lightButtonSecondary {
+    border: 1px solid #c8dacf;
+    color: #526d61;
+    background: #fff;
+}
+
+.lightButton:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
 .field {
     display: grid;
     gap: 6px;
@@ -123,6 +151,7 @@
 .field input:focus-visible,
 .toggleLabel input:focus-visible,
 .saveButton:focus-visible,
+.lightButton:focus-visible,
 .removeTimeButton:focus-visible,
 .addTimeButton:focus-visible {
     outline: 2px solid #167459;

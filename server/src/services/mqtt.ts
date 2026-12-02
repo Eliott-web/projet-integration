@@ -24,6 +24,11 @@ export type PumpCommand = {
   durationSeconds?: number;
 };
 
+export type LightCommand = {
+  state: "on" | "off";
+  sentAt: string;
+};
+
 type PendingReading = {
   promise: Promise<SensorReading>;
   resolve: (reading: SensorReading) => void;
@@ -45,6 +50,7 @@ const commandTopics: Record<SensorKind, string> = {
 const windowTopic = process.env.MQTT_WINDOW_TOPIC ?? "projet/serre/fenetre";
 const gpioCommandTopic = process.env.MQTT_GPIO_COMMAND_TOPIC ?? "projet/serre/gpio/cmd";
 const pumpPin = 21;
+const lightPin = 20;
 const readingTimeoutMs = 8000;
 
 let client: MqttClient | null = null;
@@ -52,6 +58,7 @@ let mqttReady = false;
 let lastWindowCommand: WindowCommand | null = null;
 let lastManualWindowCommand: WindowCommand | null = null;
 let lastPumpCommand: PumpCommand | null = null;
+let lastLightCommand: LightCommand | null = null;
 const pendingReadings: Partial<Record<SensorKind, PendingReading>> = {};
 
 function rejectPendingReadings(error: Error): void {
@@ -258,6 +265,33 @@ export function sendPumpCommand(
 
 export function getLastPumpCommand(): PumpCommand | null {
   return lastPumpCommand;
+}
+
+export function sendLightCommand(state: LightCommand["state"]): Promise<LightCommand> {
+  if (!client || !mqttReady) {
+    return Promise.reject(new Error("Le backend n'est pas connecté au broker MQTT."));
+  }
+
+  return new Promise((resolve, reject) => {
+    client!.publish(
+      gpioCommandTopic,
+      JSON.stringify({ pin: lightPin, state }),
+      { qos: 1 },
+      (error) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+
+        lastLightCommand = { state, sentAt: new Date().toISOString() };
+        resolve(lastLightCommand);
+      },
+    );
+  });
+}
+
+export function getLastLightCommand(): LightCommand | null {
+  return lastLightCommand;
 }
 
 export function isMqttConnected(): boolean {

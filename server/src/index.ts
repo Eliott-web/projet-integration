@@ -13,6 +13,11 @@ import {
   startPumpAutomation,
   stopPumpAutomation,
 } from "./services/pumpAutomation.js";
+import {
+  loadLightAutomationSettings,
+  startLightAutomation,
+  stopLightAutomation,
+} from "./services/lightAutomation.js";
 
 const app = express();
 const port = Number(process.env.PORT ?? 3000);
@@ -29,6 +34,7 @@ let server: ReturnType<typeof app.listen> | null = null;
 function shutdown(): void {
   stopWindowAutomation();
   stopPumpAutomation();
+  stopLightAutomation();
   stopMqtt();
   if (server) {
     server.close(() => process.exit(0));
@@ -43,9 +49,11 @@ process.on("SIGTERM", shutdown);
 async function startServer(): Promise<void> {
   await loadWindowAutomationSettings();
   await loadPumpAutomationSettings();
+  await loadLightAutomationSettings();
   startMqtt();
   startWindowAutomation();
   startPumpAutomation();
+  startLightAutomation();
   server = app.listen(port, () => {
     console.log(`Serveur HTTP démarré : http://localhost:${port}/`);
   });
