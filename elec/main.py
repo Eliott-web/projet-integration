@@ -1,6 +1,8 @@
+import json
 from gpiozero import Button
+from gpiozero.exc import GPIOZeroError
 from signal import pause
-#import allumage.allumage.py as allumage
+import allumage.allumage as allumage
 import paho.mqtt.client as mqtt
 import fenetres.moteur as moteur
 import temperature.dht11 as dht11
@@ -16,16 +18,22 @@ TOPICT_CMD = "projet/serre/temperature/cmd"
 TOPICT = "projet/serre/temperature"
 TOPICH_CMD = "projet/serre/humidite/cmd"
 TOPICH = "projet/serre/humidite"
+TOPIC_GPIO_CMD = "projet/serre/gpio/cmd"
 
 def on_connect(client, userdata, flags, reason_code, properties):
   print(f"Connexion avec code {reason_code}")
   client.subscribe(TOPICF)
   client.subscribe(TOPICT_CMD)
   client.subscribe(TOPICH_CMD)
+  client.subscribe(TOPIC_GPIO_CMD)
   print("abonnement aux topics reussi")
 
 def on_message(client, userdata, msg):
-  commande = msg.payload.decode("utf-8")
+  try:
+    commande = msg.payload.decode("utf-8")
+  except UnicodeDecodeError as error:
+    print(f"Message MQTT invalide : {error}")
+    return
 
   if msg.topic == TOPICF:
     if commande == "open":
@@ -51,6 +59,22 @@ def on_message(client, userdata, msg):
     else:
       print("erreur avec l'humidité")
 
+  elif msg.topic == TOPIC_GPIO_CMD:
+    try:
+      commande_gpio = json.loads(commande)
+      if not isinstance(commande_gpio, dict) or set(commande_gpio) != {"pin", "state"}:
+        raise ValueError("le message doit contenir uniquement pin et state")
+
+      pin = commande_gpio["pin"]
+      state = commande_gpio["state"]
+      if type(pin) is not int or state not in ("on", "off"):
+        raise ValueError("pin doit être un entier et state doit valoir on ou off")
+
+      allumage.set_output(pin, state)
+      print(f"GPIO {pin} : {state}")
+    except (GPIOZeroError, ValueError, TypeError) as error:
+      print(f"Commande GPIO invalide : {error}")
+
 # client mqtt
 mqttc = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
 mqttc.username_pw_set(USERNAME, PASSWORD)
@@ -66,7 +90,10 @@ try:
   mqttc.loop_forever()
 
 except KeyboardInterrupt:
+  pass
+finally:
   mqttc.disconnect()
+  allumage.cleanup()
   moteur.stop()
   dht11.cleanup()
 
