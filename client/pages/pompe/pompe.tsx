@@ -1,13 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { isPumpActive, isPumpCommand, type PumpCommand } from "../../src/pumpStatus";
 import Header from "../header/header";
 import style from "../feature-page.module.css";
 import pageStyle from "./pompe.module.css";
-
-type PumpCommand = {
-    state: "on" | "off";
-    sentAt: string;
-};
 
 type PumpStatus = {
     lastCommand: PumpCommand | null;
@@ -16,16 +12,6 @@ type PumpStatus = {
 };
 
 const apiBaseUrl = import.meta.env.VITE_API_URL ?? `http://${window.location.hostname}:3000`;
-
-function isPumpCommand(value: unknown): value is PumpCommand {
-    if (typeof value !== "object" || value === null) return false;
-    const candidate = value as Record<string, unknown>;
-    return (
-        (candidate.state === "on" || candidate.state === "off") &&
-        typeof candidate.sentAt === "string" &&
-        !Number.isNaN(new Date(candidate.sentAt).getTime())
-    );
-}
 
 function isPumpStatus(value: unknown): value is PumpStatus {
     if (typeof value !== "object" || value === null) return false;
@@ -52,6 +38,7 @@ function Pompe() {
     const [lastCommand, setLastCommand] = useState<PumpCommand | null>(null);
     const [brokerConnected, setBrokerConnected] = useState(false);
     const [durationSeconds, setDurationSeconds] = useState<number | null>(null);
+    const [currentTime, setCurrentTime] = useState(() => Date.now());
     const [loading, setLoading] = useState(true);
     const [sending, setSending] = useState(false);
     const [error, setError] = useState("");
@@ -94,6 +81,17 @@ function Pompe() {
         };
     }, []);
 
+    useEffect(() => {
+        if (!lastCommand || lastCommand.state !== "on" || lastCommand.durationSeconds === undefined) return;
+
+        const stopsAt = new Date(lastCommand.sentAt).getTime() + lastCommand.durationSeconds * 1000;
+        const timeoutId = window.setTimeout(
+            () => setCurrentTime(Date.now()),
+            Math.max(0, stopsAt - Date.now()),
+        );
+        return () => window.clearTimeout(timeoutId);
+    }, [lastCommand]);
+
     async function setPumpState(state: PumpCommand["state"]) {
         setSending(true);
         setError("");
@@ -111,6 +109,7 @@ function Pompe() {
                 throw new Error("La commande reçue par le serveur est invalide.");
             }
             setLastCommand(result);
+            setCurrentTime(Date.now());
             setFeedback(`Commande « ${state === "on" ? "démarrer" : "arrêter"} » envoyée.`);
         } catch (commandError) {
             setError(commandError instanceof Error ? commandError.message : String(commandError));
@@ -118,6 +117,8 @@ function Pompe() {
             setSending(false);
         }
     }
+
+    const pumpIsRunning = isPumpActive(lastCommand, currentTime);
 
     return (
         <div className={style.page}>
@@ -144,9 +145,9 @@ function Pompe() {
                             <p className={style.panelEyebrow}>ÉTAT DE L’ÉQUIPEMENT</p>
                             <h2 className={style.panelTitle}>Arrosage</h2>
                             <div className={style.metricArea} aria-live="polite">
-                                <span className={style.metricLabel}>DERNIÈRE COMMANDE ENVOYÉE</span>
+                                <span className={style.metricLabel}>ÉTAT DU CYCLE (ESTIMÉ)</span>
                                 <p className={`${style.metric} ${pageStyle.stateLabel}`}>
-                                    {lastCommand ? lastCommand.state === "on" ? "En marche" : "À l’arrêt" : "Aucune commande"}
+                                    {lastCommand ? pumpIsRunning ? "En marche" : "À l’arrêt" : "Aucune commande"}
                                 </p>
                                 <p className={style.metricCaption}>
                                     Un démarrage lance un cycle de {durationSeconds ?? "…"} seconde(s), puis s’arrête automatiquement.
@@ -192,8 +193,8 @@ function Pompe() {
                         <div>
                             <p className={style.panelEyebrow}>INFORMATION</p>
                             <p className={style.infoText}>
-                                La page affiche la dernière commande envoyée. La pompe ne transmet pas de confirmation
-                                de son état physique.
+                                L’état affiché est calculé d’après la commande et sa durée; la pompe ne transmet pas de
+                                confirmation de son état physique.
                             </p>
                             <Link className={style.actionLink} to="/control">
                                 Retour aux équipements

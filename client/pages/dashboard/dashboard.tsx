@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { isPumpActive, isPumpCommand, type PumpCommand } from "../../src/pumpStatus";
 import Header from "../header/header";
 import style from "./dashboard.module.css";
 
@@ -68,10 +69,10 @@ function Dashboard() {
     const [temperatureState, setTemperatureState] = useState<SensorState>("loading");
     const [windowCommand, setWindowCommand] = useState<WindowCommand>("close");
     const [brokerConnected, setBrokerConnected] = useState(false);
-    const [pumpCommand, setPumpCommand] = useState<"on" | "off" | null>(null);
+    const [pumpCommand, setPumpCommand] = useState<PumpCommand | null>(null);
     const [pumpBrokerConnected, setPumpBrokerConnected] = useState(false);
     const [automationState, setAutomationState] = useState<AutomationState>("loading");
-    const [currentTime, setCurrentTime] = useState(() => new Date());
+    const [currentTime, setCurrentTime] = useState(() => Date.now());
 
     useEffect(() => {
         let active = true;
@@ -147,17 +148,9 @@ function Dashboard() {
                     throw new Error("Le statut de la pompe reçu est invalide.");
                 }
 
-                let lastCommand: "on" | "off" | null = null;
-                if (payload.lastCommand !== null) {
-                    if (
-                        typeof payload.lastCommand !== "object" ||
-                        payload.lastCommand === null ||
-                        !("state" in payload.lastCommand) ||
-                        (payload.lastCommand.state !== "on" && payload.lastCommand.state !== "off")
-                    ) {
-                        throw new Error("La dernière commande de la pompe reçue est invalide.");
-                    }
-                    lastCommand = payload.lastCommand.state;
+                const lastCommand = payload.lastCommand;
+                if (lastCommand !== null && !isPumpCommand(lastCommand)) {
+                    throw new Error("La dernière commande de la pompe reçue est invalide.");
                 }
 
                 if (active) {
@@ -228,6 +221,21 @@ function Dashboard() {
         unavailable: style.pillUnavailable,
     };
     const connectedSensors = Number(humidityState === "online") + Number(temperatureState === "online");
+    const pumpStopsAt =
+        pumpCommand?.state === "on" && pumpCommand.durationSeconds !== undefined
+            ? new Date(pumpCommand.sentAt).getTime() + pumpCommand.durationSeconds * 1000
+            : null;
+    const pumpIsRunning = isPumpActive(pumpCommand, currentTime);
+
+    useEffect(() => {
+        if (pumpStopsAt === null) return;
+
+        const timeoutId = window.setTimeout(
+            () => setCurrentTime(Date.now()),
+            Math.max(0, pumpStopsAt - Date.now()),
+        );
+        return () => window.clearTimeout(timeoutId);
+    }, [pumpStopsAt]);
 
     return (
         <div className={style.page}>
@@ -351,9 +359,9 @@ function Dashboard() {
                             </div>
                             <p className={style.cardLabel}>ARROSAGE</p>
                             <p className={style.windowState}>
-                                {pumpCommand === "on" ? "En cours" : pumpCommand === "off" ? "Arrêtée" : "Arrêtée"}
+                                {pumpIsRunning ? "En cours" : "Arrêtée"}
                             </p>
-                            <p className={style.cardFootnote}>L’état physique n’est pas mesuré</p>
+                            <p className={style.cardFootnote}>Statut estimé d’après la durée; pas de retour matériel</p>
                             <Link className={style.cardLink} to="/pompe">
                                 Voir le détail <span aria-hidden="true">→</span>
                             </Link>
