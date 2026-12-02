@@ -68,6 +68,8 @@ function Dashboard() {
     const [temperatureState, setTemperatureState] = useState<SensorState>("loading");
     const [windowCommand, setWindowCommand] = useState<WindowCommand>("close");
     const [brokerConnected, setBrokerConnected] = useState(false);
+    const [pumpCommand, setPumpCommand] = useState<"on" | "off" | null>(null);
+    const [pumpBrokerConnected, setPumpBrokerConnected] = useState(false);
     const [automationState, setAutomationState] = useState<AutomationState>("loading");
     const [currentTime, setCurrentTime] = useState(() => new Date());
 
@@ -127,6 +129,47 @@ function Dashboard() {
             }
         };
 
+        const refreshPumpCommand = async () => {
+            try {
+                const response = await fetch(`${apiBaseUrl}/api/pompe`, {
+                    headers: { Accept: "application/json" },
+                });
+                if (!response.ok) throw new Error(`Réponse HTTP ${response.status}`);
+
+                const payload: unknown = await response.json();
+                if (
+                    typeof payload !== "object" ||
+                    payload === null ||
+                    !("lastCommand" in payload) ||
+                    !("brokerConnected" in payload) ||
+                    typeof payload.brokerConnected !== "boolean"
+                ) {
+                    throw new Error("Le statut de la pompe reçu est invalide.");
+                }
+
+                let lastCommand: "on" | "off" | null = null;
+                if (payload.lastCommand !== null) {
+                    if (
+                        typeof payload.lastCommand !== "object" ||
+                        payload.lastCommand === null ||
+                        !("state" in payload.lastCommand) ||
+                        (payload.lastCommand.state !== "on" && payload.lastCommand.state !== "off")
+                    ) {
+                        throw new Error("La dernière commande de la pompe reçue est invalide.");
+                    }
+                    lastCommand = payload.lastCommand.state;
+                }
+
+                if (active) {
+                    setPumpBrokerConnected(payload.brokerConnected);
+                    setPumpCommand(lastCommand);
+                }
+            } catch (error) {
+                console.error("Impossible de récupérer le statut de la pompe :", error);
+                if (active) setPumpBrokerConnected(false);
+            }
+        };
+
         const refreshAutomationState = async () => {
             try {
                 const response = await fetch(`${apiBaseUrl}/api/fenetre/automatisation`, {
@@ -153,15 +196,18 @@ function Dashboard() {
 
         void refreshReadings();
         void refreshWindowCommand();
+        void refreshPumpCommand();
         void refreshAutomationState();
         const intervalId = window.setInterval(() => void refreshReadings(), 5000);
         const windowIntervalId = window.setInterval(() => void refreshWindowCommand(), 5000);
+        const pumpIntervalId = window.setInterval(() => void refreshPumpCommand(), 5000);
         const automationIntervalId = window.setInterval(() => void refreshAutomationState(), 5000);
 
         return () => {
             active = false;
             window.clearInterval(intervalId);
             window.clearInterval(windowIntervalId);
+            window.clearInterval(pumpIntervalId);
             window.clearInterval(automationIntervalId);
         };
     }, []);
@@ -299,11 +345,15 @@ function Dashboard() {
                         <article className={style.summaryCard}>
                             <div className={style.cardHeader}>
                                 <span className={style.iconPump} aria-hidden="true">↻</span>
-                                <span className={`${style.statusPill} ${style.pillUnavailable}`}>NON CONNECTÉE</span>
+                                <span className={`${style.statusPill} ${pumpBrokerConnected ? style.pillOnline : style.pillOffline}`}>
+                                    BROKER MQTT : {pumpBrokerConnected ? "CONNECTÉ" : "NON CONNECTÉ"}
+                                </span>
                             </div>
                             <p className={style.cardLabel}>POMPE D’ARROSAGE</p>
-                            <p className={style.windowState}>Indisponible</p>
-                            <p className={style.cardFootnote}>État et commandes non raccordés</p>
+                            <p className={style.windowState}>
+                                {pumpCommand === "on" ? "Dernière commande : démarrer" : pumpCommand === "off" ? "Dernière commande : arrêter" : "Aucune commande envoyée"}
+                            </p>
+                            <p className={style.cardFootnote}>L’état physique n’est pas mesuré</p>
                             <Link className={style.cardLink} to="/pompe">
                                 Voir le détail <span aria-hidden="true">→</span>
                             </Link>

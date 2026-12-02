@@ -2,3 +2,34 @@
     font-size: clamp(34px, 6vw, 52px);
     letter-spacing: -1px;
 }
+
+.connectedDot {
+    background: #25815f;
+}
+
+.controlButton,
+.controlButtonSecondary {
+    opacity: 1;
+    cursor: pointer;
+}
+
+.controlButton:disabled,
+.controlButtonSecondary:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.error,
+.feedback {
+    margin: 14px 0 0;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.error {
+    color: #a33a32;
+}
+
+.feedback {
+    color: #17684d;
+}

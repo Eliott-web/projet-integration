@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import Header from "../header/header";
 import style from "../feature-page.module.css";
 import automationStyle from "./control.module.css";
@@ -165,16 +166,11 @@ function Control() {
                                 <span className={style.equipmentState}>NON CONNECTÉE</span>
                             </div>
                             <p className={style.panelText}>
-                                Démarre ou arrête la pompe lorsque sa connexion au système sera configurée.
+                                Les commandes manuelles de la pompe sont disponibles depuis sa page dédiée.
                             </p>
-                            <div className={style.controls}>
-                                <button className={style.controlButton} type="button" disabled>
-                                    Démarrer
-                                </button>
-                                <button className={`${style.controlButton} ${style.controlButtonSecondary}`} type="button" disabled>
-                                    Arrêter
-                                </button>
-                            </div>
+                            <Link className={style.actionLink} to="/pompe">
+                                Piloter la pompe
+                            </Link>
                         </article>
 
                         <article className={style.manualControlCard}>

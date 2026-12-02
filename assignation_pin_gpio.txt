@@ -1,4 +1,0 @@
-Raspberry:
-
-GPIO 22: enable transistor de pompe
-GPIO 23: enable transistor lampe
