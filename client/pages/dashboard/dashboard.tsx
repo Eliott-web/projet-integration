@@ -12,6 +12,14 @@ type SensorReading = {
 type SensorState = "loading" | "online" | "waiting" | "offline" | "unavailable";
 type WindowCommand = "open" | "close";
 type AutomationState = "loading" | "enabled" | "disabled" | "unavailable";
+type LightCommand = {
+    state: "on" | "off";
+    sentAt: string;
+};
+type LightStatus = {
+    brokerConnected: boolean;
+    lastCommand: LightCommand | null;
+};
 
 const apiBaseUrl = import.meta.env.VITE_API_URL ?? `http://${window.location.hostname}:3000`;
 
@@ -62,6 +70,25 @@ function formatTime(value: string): string {
     }).format(date);
 }
 
+function isLightCommand(value: unknown): value is LightCommand {
+    if (typeof value !== "object" || value === null) return false;
+    const candidate = value as Record<string, unknown>;
+    return (
+        (candidate.state === "on" || candidate.state === "off") &&
+        typeof candidate.sentAt === "string" &&
+        !Number.isNaN(new Date(candidate.sentAt).getTime())
+    );
+}
+
+function isLightStatus(value: unknown): value is LightStatus {
+    if (typeof value !== "object" || value === null) return false;
+    const candidate = value as Record<string, unknown>;
+    return (
+        typeof candidate.brokerConnected === "boolean" &&
+        (candidate.lastCommand === null || isLightCommand(candidate.lastCommand))
+    );
+}
+
 function Dashboard() {
     const [humidity, setHumidity] = useState<SensorReading | null>(null);
     const [humidityState, setHumidityState] = useState<SensorState>("loading");
@@ -71,6 +98,9 @@ function Dashboard() {
     const [brokerConnected, setBrokerConnected] = useState(false);
     const [pumpCommand, setPumpCommand] = useState<PumpCommand | null>(null);
     const [pumpBrokerConnected, setPumpBrokerConnected] = useState(false);
+    const [lightCommand, setLightCommand] = useState<LightCommand | null>(null);
+    const [lightBrokerConnected, setLightBrokerConnected] = useState(false);
+    const [lightStatusLoading, setLightStatusLoading] = useState(true);
     const [automationState, setAutomationState] = useState<AutomationState>("loading");
     const [currentTime, setCurrentTime] = useState(() => Date.now());
 
@@ -163,6 +193,32 @@ function Dashboard() {
             }
         };
 
+        const refreshLightCommand = async () => {
+            try {
+                const response = await fetch(`${apiBaseUrl}/api/lumiere`, {
+                    headers: { Accept: "application/json" },
+                });
+                if (!response.ok) throw new Error(`Réponse HTTP ${response.status}`);
+
+                const payload: unknown = await response.json();
+                if (!isLightStatus(payload)) {
+                    throw new Error("Le statut de l’éclairage reçu est invalide.");
+                }
+
+                if (active) {
+                    setLightBrokerConnected(payload.brokerConnected);
+                    setLightCommand(payload.lastCommand);
+                    setLightStatusLoading(false);
+                }
+            } catch (error) {
+                console.error("Impossible de récupérer le statut de l’éclairage :", error);
+                if (active) {
+                    setLightBrokerConnected(false);
+                    setLightStatusLoading(false);
+                }
+            }
+        };
+
         const refreshAutomationState = async () => {
             try {
                 const response = await fetch(`${apiBaseUrl}/api/fenetre/automatisation`, {
@@ -190,10 +246,12 @@ function Dashboard() {
         void refreshReadings();
         void refreshWindowCommand();
         void refreshPumpCommand();
+        void refreshLightCommand();
         void refreshAutomationState();
         const intervalId = window.setInterval(() => void refreshReadings(), 5000);
         const windowIntervalId = window.setInterval(() => void refreshWindowCommand(), 5000);
         const pumpIntervalId = window.setInterval(() => void refreshPumpCommand(), 5000);
+        const lightIntervalId = window.setInterval(() => void refreshLightCommand(), 5000);
         const automationIntervalId = window.setInterval(() => void refreshAutomationState(), 5000);
 
         return () => {
@@ -201,6 +259,7 @@ function Dashboard() {
             window.clearInterval(intervalId);
             window.clearInterval(windowIntervalId);
             window.clearInterval(pumpIntervalId);
+            window.clearInterval(lightIntervalId);
             window.clearInterval(automationIntervalId);
         };
     }, []);
@@ -320,13 +379,33 @@ function Dashboard() {
                         <article className={style.summaryCard}>
                             <div className={style.cardHeader}>
                                 <span className={style.iconLight} aria-hidden="true">☀</span>
-                                <span className={`${style.statusPill} ${style.pillUnavailable}`}>NON CONNECTÉ</span>
+                                <span className={`${style.statusPill} ${
+                                    lightStatusLoading
+                                        ? style.pillWaiting
+                                        : lightBrokerConnected
+                                          ? style.pillOnline
+                                          : style.pillOffline
+                                }`}>
+                                    {lightStatusLoading ? "CHARGEMENT" : lightBrokerConnected ? "CONNECTÉ" : "NON CONNECTÉ"}
+                                </span>
                             </div>
-                            <p className={style.cardLabel}>LUMINOSITÉ</p>
-                            <p className={style.windowState}>--<span className={style.unit}> lux</span></p>
-                            <p className={style.cardFootnote}>Capteur et mesure non disponibles</p>
-                            <Link className={style.cardLink} to="/luminosite">
-                                Voir le détail <span aria-hidden="true">→</span>
+                            <p className={style.cardLabel}>ÉCLAIRAGE</p>
+                            <p className={style.windowState}>
+                                {lightStatusLoading
+                                    ? "Chargement…"
+                                    : lightCommand
+                                      ? lightCommand.state === "on" ? "Allumée" : "Éteinte"
+                                      : "État inconnu"}
+                            </p>
+                            <p className={style.cardFootnote}>
+                                {lightCommand
+                                    ? `Dernière commande à ${formatTime(lightCommand.sentAt)} · état physique non mesuré`
+                                    : lightStatusLoading
+                                      ? "Récupération du statut de l’éclairage"
+                                      : "Aucune commande enregistrée · état physique non mesuré"}
+                            </p>
+                            <Link className={style.cardLink} to="/control">
+                                Régler l’éclairage <span aria-hidden="true">→</span>
                             </Link>
                         </article>
 
@@ -418,7 +497,8 @@ function Dashboard() {
                             <h2 id="overview-title">État des raccordements</h2>
                             <p>
                                 Les mesures d’humidité et de température sont actualisées automatiquement.
-                                Les autres rubriques signalent les capteurs ou commandes qui restent à raccorder.
+                                Les états de la fenêtre, de la pompe et de l’éclairage reflètent les dernières
+                                commandes envoyées, sans retour physique des équipements.
                             </p>
                         </div>
                         <div className={style.overviewDetails}>
