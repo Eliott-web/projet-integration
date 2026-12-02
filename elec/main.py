@@ -62,16 +62,24 @@ def on_message(client, userdata, msg):
   elif msg.topic == TOPIC_GPIO_CMD:
     try:
       commande_gpio = json.loads(commande)
-      if not isinstance(commande_gpio, dict) or set(commande_gpio) != {"pin", "state"}:
-        raise ValueError("le message doit contenir uniquement pin et state")
+      required_keys = {"pin", "state"}
+      allowed_keys = (required_keys, required_keys | {"durationSeconds"})
+      if not isinstance(commande_gpio, dict) or set(commande_gpio) not in allowed_keys:
+        raise ValueError("le message doit contenir pin et state, avec durationSeconds en option")
 
       pin = commande_gpio["pin"]
       state = commande_gpio["state"]
       if type(pin) is not int or state not in ("on", "off"):
         raise ValueError("pin doit être un entier et state doit valoir on ou off")
 
-      allumage.set_output(pin, state)
-      print(f"GPIO {pin} : {state}")
+      duration = commande_gpio.get("durationSeconds")
+      if "durationSeconds" in commande_gpio and (
+        state != "on" or type(duration) is not int or not 1 <= duration <= 86400
+      ):
+        raise ValueError("durationSeconds doit être un entier entre 1 et 86400 pour allumer")
+
+      allumage.set_output(pin, state, duration)
+      print(f"GPIO {pin} : {state}" + (f" pendant {duration} s" if duration else ""))
     except (GPIOZeroError, ValueError, TypeError) as error:
       print(f"Commande GPIO invalide : {error}")
 
