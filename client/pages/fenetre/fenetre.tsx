@@ -134,7 +134,9 @@ function Fenetre() {
                                     : "Aucune commande envoyée"}
                             </p>
                             <p className={style.windowHint}>
-                                (dernière commande envoyée le {new Date(lastCommand).toLocaleString()})
+                                {lastCommand
+                                    ? `Dernière synchronisation : ${new Date(lastCommand.sentAt).toLocaleString()}`
+                                    : "Aucune synchronisation disponible"}
                             </p>
                         </div>
 

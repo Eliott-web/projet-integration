@@ -179,13 +179,17 @@ function Dashboard() {
                 }
 
                 const lastCommand = payload.lastCommand;
-                if (lastCommand !== null && !isPumpCommand(lastCommand)) {
-                    throw new Error("La dernière commande de la pompe reçue est invalide.");
+                let pumpCommand: PumpCommand | null = null;
+                if (lastCommand !== null) {
+                    if (!isPumpCommand(lastCommand)) {
+                        throw new Error("La dernière commande de la pompe reçue est invalide.");
+                    }
+                    pumpCommand = lastCommand;
                 }
 
                 if (active) {
                     setPumpBrokerConnected(payload.brokerConnected);
-                    setPumpCommand(lastCommand);
+                    setPumpCommand(pumpCommand);
                 }
             } catch (error) {
                 console.error("Impossible de récupérer le statut de la pompe :", error);

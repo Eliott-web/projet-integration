@@ -1,7 +1,5 @@
 import "dotenv/config";
-import cors from "cors";
-import express from "express";
-import routes from "./routes/routes.js";
+import app from "./app.js";
 import {
   loadWindowAutomationSettings,
   startWindowAutomation,
@@ -19,15 +17,7 @@ import {
   stopLightAutomation,
 } from "./services/lightAutomation.js";
 
-const app = express();
 const port = Number(process.env.PORT ?? 3000);
-const clientOrigins = (process.env.CLIENT_ORIGIN ?? "http://localhost:5173,http://127.0.0.1:5173")
-  .split(",")
-  .map((origin) => origin.trim());
-
-app.use(cors({ origin: clientOrigins }));
-app.use(express.json());
-app.use(routes);
 
 let server: ReturnType<typeof app.listen> | null = null;
 

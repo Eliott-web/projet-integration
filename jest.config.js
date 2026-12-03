@@ -4,7 +4,7 @@ module.exports = {
     testEnvironment: 'node',
 
     testMatch: [
-        '**/tests/**/*.test.ts'
+        '**/tests/unit/**/*.test.ts'
     ],
 
     setupFiles: ['dotenv/config'],
@@ -17,9 +17,17 @@ module.exports = {
             }
         ]
     },
+    moduleNameMapper: {
+        '^(\\.{1,2}/.*)\\.js$': '$1'
+    },
 
     testTimeout: 15000,
 
     clearMocks: true,
-    restoreMocks: true
+    restoreMocks: true,
+    collectCoverageFrom: [
+        'server/src/services/**/*.ts',
+        'server/src/controller/**/*.ts',
+        'server/src/routes/**/*.ts'
+    ]
 };
