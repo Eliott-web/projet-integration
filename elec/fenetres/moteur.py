@@ -3,8 +3,8 @@ import paho.mqtt.client as mqtt
 
 # moteurs : (pin, angle_open, angle_close)
 SERVOS = [
-  (18, 180, 100),
-  (12, 0, 80),    # angles inversés par rapport au moteur 18
+  (18, 0, 100),
+  (12, 90, 10),    # angles inversés par rapport au moteur 18
 ]
 pwms = []
 
