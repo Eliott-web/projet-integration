@@ -8,6 +8,7 @@ from unittest.mock import patch
 class MockGpio:
     BCM = "BCM"
     OUT = "OUT"
+    events = []
 
     def setmode(self, mode):
         self.mode = mode
@@ -22,21 +23,22 @@ class MockGpio:
         def __init__(self, pin, frequency):
             self.pin = pin
             self.frequency = frequency
-            self.calls = []
 
         def start(self, duty_cycle):
             self.duty_cycle = duty_cycle
-            self.calls.append(("start", duty_cycle))
+            MockGpio.events.append(("start", self.pin, duty_cycle))
 
         def stop(self):
-            self.calls.append(("stop",))
+            MockGpio.events.append(("stop", self.pin))
 
         def ChangeDutyCycle(self, duty_cycle):
             self.duty_cycle = duty_cycle
+            MockGpio.events.append(("change", self.pin, duty_cycle))
 
 
 def load_moteur():
     gpio = MockGpio()
+    gpio.events.clear()
     sys.modules["RPi"] = types.SimpleNamespace(GPIO=gpio)
     sys.modules["RPi.GPIO"] = gpio
 
@@ -74,23 +76,21 @@ def test_start_initialise_deux_moteurs():
     moteur.stop()
 
 
-def test_pwm_est_coupee_apres_le_deplacement_et_reactivee_a_louverture():
+def test_les_deux_moteurs_recoivent_la_consigne_avant_la_coupure():
     moteur = load_moteur()
-    with patch.object(moteur.time, "sleep"):
+    with patch.object(moteur.time, "sleep") as sleep:
         moteur.start()
-        for pwm in moteur.pwms:
-            pwm.calls.clear()
+        MockGpio.events.clear()
+        sleep.reset_mock()
 
         moteur.open()
-        assert [pwm.calls for pwm in moteur.pwms] == [
-            [("start", moteur.angle_to_percent(10)), ("stop",)],
-            [("start", moteur.angle_to_percent(100)), ("stop",)],
-        ]
-        for pwm in moteur.pwms:
-            pwm.calls.clear()
-        moteur.close()
 
-    assert [pwm.calls for pwm in moteur.pwms] == [
-        [("start", moteur.angle_to_percent(100)), ("stop",)],
-        [("start", moteur.angle_to_percent(10)), ("stop",)],
+    assert MockGpio.events == [
+        ("start", 18, 0),
+        ("start", 12, 0),
+        ("change", 18, moteur.angle_to_percent(10)),
+        ("change", 12, moteur.angle_to_percent(100)),
+        ("stop", 18),
+        ("stop", 12),
     ]
+    sleep.assert_called_once_with(moteur.MOVE_DURATION_SECONDS)

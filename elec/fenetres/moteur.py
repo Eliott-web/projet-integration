@@ -39,12 +39,17 @@ def close():
 def _move_to(position):
   if not pwms:
     raise RuntimeError("Les moteurs ne sont pas démarrés")
+  duties = [
+    angle_to_percent(angle_open if position == "open" else angle_close)
+    for _, angle_open, angle_close in SERVOS
+  ]
   started = []
   try:
-    for p, (_, angle_open, angle_close) in zip(pwms, SERVOS):
-      angle = angle_open if position == "open" else angle_close
-      p.start(angle_to_percent(angle))
+    for p in pwms:
+      p.start(0)
       started.append(p)
+    for p, duty in zip(pwms, duties):
+      p.ChangeDutyCycle(duty)
     time.sleep(MOVE_DURATION_SECONDS)
   finally:
     for p in started:
