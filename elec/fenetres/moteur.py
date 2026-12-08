@@ -1,11 +1,13 @@
 import RPi.GPIO as GPIO
 import paho.mqtt.client as mqtt
+import time
 
 # moteurs : (pin, angle_open, angle_close)
 SERVOS = [
   (18, 10, 100),
   (12, 100, 10),    # angles inversés par rapport au moteur 18
 ]
+MOVE_DURATION_SECONDS = 0.5
 pwms = []
 
 def angle_to_percent(angle):
@@ -19,8 +21,8 @@ def start():
   for pin, angle_open, angle_close in SERVOS:
     GPIO.setup(pin, GPIO.OUT)
     p = GPIO.PWM(pin, 50)  # 50Hz -> 20ms
-    p.start(angle_to_percent(angle_close))
     pwms.append(p)
+  close()
 
 def stop():
   for p in pwms:
@@ -29,16 +31,24 @@ def stop():
   GPIO.cleanup()
 
 def open():
-  if not pwms:
-    raise RuntimeError("Les moteurs ne sont pas démarrés")
-  for p, (pin, angle_open, angle_close) in zip(pwms, SERVOS):
-    p.ChangeDutyCycle(angle_to_percent(angle_open))
+  _move_to("open")
 
 def close():
+  _move_to("close")
+
+def _move_to(position):
   if not pwms:
     raise RuntimeError("Les moteurs ne sont pas démarrés")
-  for p, (pin, angle_open, angle_close) in zip(pwms, SERVOS):
-    p.ChangeDutyCycle(angle_to_percent(angle_close))
+  started = []
+  try:
+    for p, (_, angle_open, angle_close) in zip(pwms, SERVOS):
+      angle = angle_open if position == "open" else angle_close
+      p.start(angle_to_percent(angle))
+      started.append(p)
+    time.sleep(MOVE_DURATION_SECONDS)
+  finally:
+    for p in started:
+      p.stop()
 
 # MQTT
 BROKER = "localhost"

@@ -2,6 +2,7 @@ import importlib.util
 import pathlib
 import sys
 import types
+from unittest.mock import patch
 
 
 class MockGpio:
@@ -21,12 +22,14 @@ class MockGpio:
         def __init__(self, pin, frequency):
             self.pin = pin
             self.frequency = frequency
+            self.calls = []
 
         def start(self, duty_cycle):
             self.duty_cycle = duty_cycle
+            self.calls.append(("start", duty_cycle))
 
         def stop(self):
-            pass
+            self.calls.append(("stop",))
 
         def ChangeDutyCycle(self, duty_cycle):
             self.duty_cycle = duty_cycle
@@ -65,6 +68,29 @@ def test_angle_180_correspond_a_12_5_pourcent():
 
 def test_start_initialise_deux_moteurs():
     moteur = load_moteur()
-    moteur.start()
+    with patch.object(moteur.time, "sleep"):
+        moteur.start()
     assert len(moteur.pwms) == 2
     moteur.stop()
+
+
+def test_pwm_est_coupee_apres_le_deplacement_et_reactivee_a_louverture():
+    moteur = load_moteur()
+    with patch.object(moteur.time, "sleep"):
+        moteur.start()
+        for pwm in moteur.pwms:
+            pwm.calls.clear()
+
+        moteur.open()
+        assert [pwm.calls for pwm in moteur.pwms] == [
+            [("start", moteur.angle_to_percent(10)), ("stop",)],
+            [("start", moteur.angle_to_percent(100)), ("stop",)],
+        ]
+        for pwm in moteur.pwms:
+            pwm.calls.clear()
+        moteur.close()
+
+    assert [pwm.calls for pwm in moteur.pwms] == [
+        [("start", moteur.angle_to_percent(100)), ("stop",)],
+        [("start", moteur.angle_to_percent(10)), ("stop",)],
+    ]
