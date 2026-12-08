@@ -14,6 +14,7 @@ import './App.css'
 function App() {
   return (
     <BrowserRouter>
+      <a className="skip-link" href="#main-content">Aller au contenu principal</a>
       <WindowNotifications />
       <Routes>
         <Route path="/" element={<Dashboard />} />

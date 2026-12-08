@@ -19,6 +19,8 @@ test("affiche la page fenêtre et envoie une commande", async ({ page }) => {
   });
 
   await page.goto("/fenetre");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Aller au contenu principal" })).toBeFocused();
   await expect(page.getByRole("heading", { name: "Fenêtre", exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Ouvrir" }).click();

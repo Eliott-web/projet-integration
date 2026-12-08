@@ -295,7 +295,7 @@ function Historique() {
             <div className={pageStyle.shell}>
                 <Header />
 
-                <main>
+                <main id="main-content" tabIndex={-1}>
                     <section className={pageStyle.heading}>
                         <div>
                             <p className={pageStyle.eyebrow}>ZONE DE CULTURE / SUIVI</p>

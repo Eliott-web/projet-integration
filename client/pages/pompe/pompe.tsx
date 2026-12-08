@@ -125,7 +125,7 @@ function Pompe() {
             <div className={style.shell}>
                 <Header />
 
-                <main>
+                <main id="main-content" tabIndex={-1}>
                     <section className={style.heading}>
                         <div>
                             <p className={style.eyebrow}>ZONE DE CULTURE / ARROSAGE</p>

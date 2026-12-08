@@ -60,7 +60,7 @@
 }
 
 .brandDetail {
-    color: #779087;
+    color: #526e62;
     font-size: 10px;
     font-weight: 700;
 }
@@ -132,7 +132,7 @@
 .eyebrow,
 .panelEyebrow {
     margin: 0 0 9px;
-    color: #779087;
+    color: #526e62;
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 1.15px;
@@ -463,7 +463,7 @@
     margin-top: 32px;
     padding-top: 17px;
     border-top: 1px solid var(--line);
-    color: #82968b;
+    color: #526e62;
     font-size: 9px;
     font-weight: 700;
     letter-spacing: 0.8px;

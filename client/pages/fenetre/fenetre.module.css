@@ -64,7 +64,7 @@
 }
 
 .brandDetail {
-    color: #779087;
+    color: #526e62;
     font-size: 10px;
     font-weight: 700;
 }
@@ -120,7 +120,7 @@
 .eyebrow,
 .panelEyebrow {
     margin: 0 0 9px;
-    color: #638074;
+    color: #526e62;
     font-size: 10px;
     font-weight: 800;
     line-height: 1.3;
@@ -167,7 +167,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    color: #638074;
+    color: #526e62;
     font-size: 10px;
     font-weight: 800;
 }
@@ -239,7 +239,7 @@
 
 .panelEyebrow {
     margin-bottom: 8px;
-    color: #778e83;
+    color: #526e62;
 }
 
 .page h2 {
@@ -309,7 +309,7 @@
 
 .commandNote {
     margin: 18px 0 0;
-    color: #71877c;
+    color: #526e62;
     font-size: 11px;
     line-height: 1.5;
 }
@@ -354,7 +354,7 @@
     justify-content: space-between;
     gap: 16px;
     padding-top: 19px;
-    color: #81958b;
+    color: #526e62;
     font-size: 10px;
     font-weight: 700;
 }

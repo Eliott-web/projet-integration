@@ -39,7 +39,7 @@
 }
 
 .brandDetail {
-    color: #779087;
+    color: #526e62;
     font-size: 10px;
     font-weight: 700;
 }
@@ -49,6 +49,19 @@
     flex-direction: column;
     align-items: stretch;
     gap: 7px;
+}
+
+.navigation ul {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.navigation li {
+    display: flex;
 }
 
 .clock {
@@ -68,7 +81,7 @@
 }
 
 .clockLabel {
-    color: #779087;
+    color: #526e62;
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 1.1px;
@@ -91,6 +104,9 @@
 }
 
 .navLink {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
     padding: 12px 13px;
     border-radius: 9px;
     color: #526d61;
@@ -138,6 +154,12 @@
         gap: 4px;
         width: 100%;
         overflow-x: auto;
+    }
+
+    .navigation ul {
+        flex-direction: row;
+        align-items: center;
+        gap: 4px;
     }
 
     .navLink {

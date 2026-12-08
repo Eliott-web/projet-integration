@@ -197,7 +197,7 @@ function Plantes() {
             <div className={style.shell}>
                 <Header />
 
-                <main>
+                <main id="main-content" tabIndex={-1}>
                     <section className={style.headingRow}>
                         <div>
                             <p className={style.eyebrow}>ZONE DE CULTURE / PLANTES</p>
