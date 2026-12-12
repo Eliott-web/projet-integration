@@ -8,7 +8,7 @@ SERVOS = [
     (18, 10, 100),
     (12, 100, 10),
 ]
-
+alim = 16
 FREQUENCY = 50
 MOVE_TIME = 1.5
 
@@ -29,6 +29,7 @@ def angle_to_percent(angle):
 
 def start():
     GPIO.setmode(GPIO.BCM)
+    GPIO.setup(alim, GPIO.OUT, initial=GPIO.HIGH)
 
     # Initialisation des GPIO sans activer les moteurs
     for pin, angle_open, angle_close in SERVOS:
