@@ -11,7 +11,7 @@ type HistoryEntry = {
 
 type TimeRange = "1h" | "24h" | "7j" | "tout";
 
-const apiBaseUrl = import.meta.env.VITE_API_URL ?? `http://${window.location.hostname}:3000`;
+const apiBaseUrl = "";
 const maxHistoryEntries = 500;
 
 function isHistoryEntry(value: unknown): value is HistoryEntry {

@@ -9,7 +9,7 @@ export type WindowNotification = {
     sentAt: string;
 };
 
-const apiBaseUrl = import.meta.env.VITE_API_URL ?? `http://${window.location.hostname}:3000`;
+const apiBaseUrl = "";
 
 export async function fetchWindowNotifications(afterId?: number): Promise<WindowNotification[]> {
     const query = afterId === undefined ? "" : `?after=${afterId}`;

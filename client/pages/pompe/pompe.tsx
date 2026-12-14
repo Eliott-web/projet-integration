@@ -11,7 +11,7 @@ type PumpStatus = {
     durationSeconds: number;
 };
 
-const apiBaseUrl = import.meta.env.VITE_API_URL ?? `http://${window.location.hostname}:3000`;
+const apiBaseUrl = "";
 
 function isPumpStatus(value: unknown): value is PumpStatus {
     if (typeof value !== "object" || value === null) return false;

@@ -12,7 +12,7 @@ type Plante = {
 
 type ConnectionState = "loading" | "online" | "offline";
 
-const apiBaseUrl = import.meta.env.VITE_API_URL ?? `http://${window.location.hostname}:3000`;
+const apiBaseUrl = "";
 
 function formatDate(value: string): string {
     const date = new Date(value);

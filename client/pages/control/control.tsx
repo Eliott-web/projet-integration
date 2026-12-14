@@ -37,7 +37,7 @@ type LightStatus = {
     lastCommand: LightCommand | null;
 };
 
-const apiBaseUrl = import.meta.env.VITE_API_URL ?? `http://${window.location.hostname}:3000`;
+const apiBaseUrl = "";
 
 function isLightStatus(value: unknown): value is LightStatus {
     if (typeof value !== "object" || value === null) return false;

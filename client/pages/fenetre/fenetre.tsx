@@ -9,7 +9,7 @@ type LastWindowCommand = {
     sentAt: string;
 };
 
-const apiBaseUrl = import.meta.env.VITE_API_URL ?? `http://${window.location.hostname}:3000`;
+const apiBaseUrl = "";
 
 function Fenetre() {
     const [lastCommand, setLastCommand] = useState<LastWindowCommand | null>(null);
